@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{fragments :: head}"></th:block>
+    <title th:text="|#{closed.pageTitle} · ${form.title()}|">已停止收集</title>
+</head>
+<body class="public-body">
+<div th:replace="~{fragments :: publicHeader('')}"></div>
+<main class="container public-main narrow">
+    <article class="form-card center-card">
+        <p class="simple-code" th:text="#{closed.label}">已关闭</p>
+        <h1 th:text="${form.title()}">表单标题</h1>
+        <p class="muted" th:text="#{closed.message}">该表单已停止收集，感谢您的关注。</p>
+        <a class="btn ghost" th:href="@{/}" th:text="#{closed.otherForms}">查看其他表单</a>
+    </article>
+</main>
+<div th:replace="~{fragments :: publicFooter}"></div>
+</body>
+</html>

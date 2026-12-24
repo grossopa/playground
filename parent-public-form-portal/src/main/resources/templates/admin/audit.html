@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{admin/fragments :: head}"></th:block>
+    <title th:text="|#{audit.title} · #{admin.brand}|">审计日志 · 表单管理后台</title>
+</head>
+<body class="admin-body">
+<div th:replace="~{admin/fragments :: nav(${activeNav})}"></div>
+<main class="admin-main">
+    <header class="page-head">
+        <div>
+            <h1 th:text="#{audit.title}">审计日志</h1>
+            <p class="muted" th:text="#{audit.subtitle}">最近 200 条管理与提交事件，按时间倒序</p>
+        </div>
+    </header>
+
+    <section class="panel">
+        <div class="table-wrap" th:if="${!rows.isEmpty()}">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th th:text="#{audit.col.time}">时间</th>
+                    <th th:text="#{audit.col.actor}">操作者</th>
+                    <th th:text="#{audit.col.action}">动作</th>
+                    <th th:text="#{audit.col.target}">对象</th>
+                    <th th:text="#{audit.col.detail}">详情</th>
+                    <th th:text="#{audit.col.ip}">IP 哈希</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${rows}">
+                    <td class="nowrap" th:text="${row.createdAt()}">时间</td>
+                    <td th:text="${row.actor()}">actor</td>
+                    <td><span class="badge status-draft" th:text="${row.action()}">ACTION</span></td>
+                    <td class="nowrap"><code th:text="${row.target()}">target</code></td>
+                    <td class="detail-cell" th:text="${row.detail()}">详情</td>
+                    <td><code th:text="${row.ipShort()}">—</code></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${rows.isEmpty()}">
+            <h2 th:text="#{audit.emptyTitle}">暂无日志</h2>
+            <p class="muted" th:text="#{audit.emptyBody}">系统运行过程中的关键操作会记录在这里。</p>
+        </div>
+    </section>
+</main>
+</body>
+</html>

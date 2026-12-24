@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{admin/fragments :: head}"></th:block>
+    <title th:text="|#{forms.title} · #{admin.brand}|">表单管理 · 表单管理后台</title>
+</head>
+<body class="admin-body">
+<div th:replace="~{admin/fragments :: nav(${activeNav})}"></div>
+<main class="admin-main" id="forms-page" th:attr="data-i18n=${i18nJson}">
+    <header class="page-head">
+        <div>
+            <h1 th:text="#{forms.title}">表单管理</h1>
+            <p class="muted" th:text="#{forms.subtitle}">创建、编辑、发布与停止收集表单</p>
+        </div>
+        <a class="btn primary" th:href="@{/admin/forms/new}" th:text="#{admin.newForm}">新建表单</a>
+    </header>
+
+    <div id="page-alert" class="alert error" role="alert" hidden></div>
+
+    <section class="panel">
+        <div class="table-wrap" th:if="${!rows.isEmpty()}">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th th:text="#{forms.col.form}">表单</th>
+                    <th th:text="#{forms.col.status}">状态</th>
+                    <th th:text="#{forms.col.submissions}">提交</th>
+                    <th th:text="#{forms.col.updatedAt}">更新时间</th>
+                    <th class="col-actions" th:text="#{forms.col.actions}">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${rows}">
+                    <td>
+                        <a class="strong" th:href="@{/admin/forms/{id}/edit(id=${row.form().id()})}"
+                           th:text="${row.form().title()}">标题</a>
+                        <div class="muted small"><code th:text="|/f/${row.form().slug()}|">/f/slug</code></div>
+                    </td>
+                    <td><span th:replace="~{admin/fragments :: statusBadge(${row.form().status()})}"></span></td>
+                    <td>
+                        <a th:href="@{/admin/forms/{id}/submissions(id=${row.form().id()})}"
+                           th:text="${row.submissions()}">0</a>
+                    </td>
+                    <td class="nowrap" th:text="${row.updatedAt()}">时间</td>
+                    <td class="col-actions">
+                        <a class="btn ghost sm" th:href="@{/admin/forms/{id}/edit(id=${row.form().id()})}"
+                           th:text="#{forms.action.edit}">编辑</a>
+                        <a class="btn ghost sm" th:href="@{/admin/forms/{id}/submissions(id=${row.form().id()})}"
+                           th:text="#{forms.action.data}">数据</a>
+                        <a class="btn ghost sm" th:if="${row.form().status().name() != 'DRAFT'}"
+                           th:href="@{/f/{slug}(slug=${row.form().slug()})}" target="_blank" rel="noopener"
+                           th:text="#{forms.action.public}">公开页</a>
+                        <button type="button" class="btn ghost sm" data-action="publish"
+                                th:if="${row.form().status().name() == 'DRAFT'}"
+                                th:attr="data-id=${row.form().id()},data-title=${row.form().title()}"
+                                th:text="#{forms.action.publish}">发布</button>
+                        <button type="button" class="btn ghost sm" data-action="close"
+                                th:if="${row.form().status().name() == 'PUBLISHED'}"
+                                th:attr="data-id=${row.form().id()},data-title=${row.form().title()}"
+                                th:text="#{forms.action.close}">停止收集</button>
+                        <button type="button" class="btn ghost sm" data-action="reopen"
+                                th:if="${row.form().status().name() == 'CLOSED'}"
+                                th:attr="data-id=${row.form().id()},data-title=${row.form().title()}"
+                                th:text="#{forms.action.reopen}">重新开放</button>
+                        <button type="button" class="btn danger-outline sm" data-action="delete"
+                                th:if="${row.form().status().name() == 'DRAFT'}"
+                                th:attr="data-id=${row.form().id()},data-title=${row.form().title()}"
+                                th:text="#{forms.action.delete}">删除</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${rows.isEmpty()}">
+            <h2 th:text="#{forms.emptyTitle}">还没有表单</h2>
+            <p class="muted" th:text="#{forms.emptyBody}">点击右上角“新建表单”，通过可视化构建器添加字段并发布。</p>
+            <a class="btn primary" th:href="@{/admin/forms/new}" th:text="#{admin.newForm}">新建表单</a>
+        </div>
+    </section>
+</main>
+<script th:src="@{/js/portal.js}" defer></script>
+<script th:src="@{/js/admin.js}" defer></script>
+</body>
+</html>

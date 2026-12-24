@@ -1,0 +1,216 @@
+{
+  "base": "https://localhost:18443",
+  "finishedAt": "2026-12-19T23:45:19.017Z",
+  "slug": "i18n-e2e-mxv2drs9",
+  "formId": "e11d5794-6cc0-498a-b51c-577cc7a7b8b5",
+  "submissionReference": "62NCBMJAT5",
+  "closeDialogMessage": "After closing \"多语言测试报名表 mxv2drs9\", the public page will no longer accept new submissions. Continue?",
+  "rateLimitProbe": {
+    "slug": "i18n-rl-mxv2drs9",
+    "id": "fb092e51-d9fe-4447-8604-0e82e81bf24a",
+    "statuses": [
+      422,
+      422,
+      422,
+      422,
+      422
+    ],
+    "sixth": 429,
+    "retryAfter": "60"
+  },
+  "expectedHttpErrors": [
+    {
+      "status": 422,
+      "method": "POST",
+      "path": "/f/i18n-e2e-mxv2drs9",
+      "page": "https://localhost:18443/f/i18n-e2e-mxv2drs9"
+    },
+    {
+      "status": 422,
+      "method": "POST",
+      "path": "/f/i18n-e2e-mxv2drs9",
+      "page": "https://localhost:18443/f/i18n-e2e-mxv2drs9?lang=ja"
+    },
+    {
+      "status": 404,
+      "method": "GET",
+      "path": "/f/no-such-mxv2drs9",
+      "page": "https://localhost:18443/f/i18n-e2e-mxv2drs9?lang=ja"
+    },
+    {
+      "status": 404,
+      "method": "GET",
+      "path": "/f/no-such-mxv2drs9",
+      "page": "https://localhost:18443/f/no-such-mxv2drs9"
+    },
+    {
+      "status": 422,
+      "method": "POST",
+      "path": "/f/i18n-rl-mxv2drs9",
+      "page": "https://localhost:18443/f/i18n-rl-mxv2drs9"
+    },
+    {
+      "status": 422,
+      "method": "POST",
+      "path": "/f/i18n-rl-mxv2drs9",
+      "page": "https://localhost:18443/f/i18n-rl-mxv2drs9"
+    },
+    {
+      "status": 422,
+      "method": "POST",
+      "path": "/f/i18n-rl-mxv2drs9",
+      "page": "https://localhost:18443/f/i18n-rl-mxv2drs9"
+    },
+    {
+      "status": 422,
+      "method": "POST",
+      "path": "/f/i18n-rl-mxv2drs9",
+      "page": "https://localhost:18443/f/i18n-rl-mxv2drs9"
+    },
+    {
+      "status": 422,
+      "method": "POST",
+      "path": "/f/i18n-rl-mxv2drs9",
+      "page": "https://localhost:18443/f/i18n-rl-mxv2drs9"
+    },
+    {
+      "status": 429,
+      "method": "POST",
+      "path": "/f/i18n-rl-mxv2drs9",
+      "page": "https://localhost:18443/f/i18n-rl-mxv2drs9"
+    }
+  ],
+  "steps": [
+    {
+      "id": "portal-zh-default",
+      "status": "PASS",
+      "detail": "GET / (no cookie, browser locale zh-CN) -> zh-CN chrome, 中文 active, no lang cookie; i18n-01-portal-zh.png"
+    },
+    {
+      "id": "portal-switch-ja",
+      "status": "PASS",
+      "detail": "click 日本語 -> /?lang=ja rendered in the same response, cookie lang=ja; i18n-02-portal-ja.png"
+    },
+    {
+      "id": "portal-switch-en",
+      "status": "PASS",
+      "detail": "click English -> /?lang=en rendered in the same response, cookie lang=en; i18n-03-portal-en.png"
+    },
+    {
+      "id": "admin-login-en",
+      "status": "PASS",
+      "detail": "GET /admin/login (lang=en cookie) -> English login chrome; i18n-04-admin-login-en.png"
+    },
+    {
+      "id": "admin-dashboard-en",
+      "status": "PASS",
+      "detail": "POST /admin/login -> /admin in English (stats, panels, nav, logout); i18n-05-admin-dashboard-en.png"
+    },
+    {
+      "id": "admin-builder-en-js",
+      "status": "PASS",
+      "detail": "builder JS chrome/type labels/defaults in English: RADIO default label \"Single choice\", options Option 1/Option 2, field count Fields: 4, consent hint; i18n-06-admin-builder-en.png"
+    },
+    {
+      "id": "builder-save-publish-en",
+      "status": "PASS",
+      "detail": "saved draft id=e11d5794-6cc0-498a-b51c-577cc7a7b8b5 (status Draft, sub \"Current version v1 · Publish after saving\"), update -> alert \"Saved\", publish -> status Published, slug locked hint; i18n-07,08"
+    },
+    {
+      "id": "portal-en-lists-form",
+      "status": "PASS",
+      "detail": "GET / -> English chrome lists \"多语言测试报名表 mxv2drs9\" with \"Questions: 4\"; i18n-09-portal-en-with-form.png"
+    },
+    {
+      "id": "public-form-en",
+      "status": "PASS",
+      "detail": "GET /f/i18n-e2e-mxv2drs9 (lang=en) -> chrome, honeypot, privacy note and default submit button in English; authored Chinese content unchanged; i18n-10-form-en.png"
+    },
+    {
+      "id": "validation-en",
+      "status": "PASS",
+      "detail": "empty POST -> 422; 4 inline errors + summary shown in English; i18n-11-form-validation-en.png"
+    },
+    {
+      "id": "form-switch-ja",
+      "status": "PASS",
+      "detail": "click 日本語 on form -> /f/i18n-e2e-mxv2drs9?lang=ja rendered in Japanese chrome in the same response, cookie lang=ja; authored content unchanged; i18n-12-form-ja.png"
+    },
+    {
+      "id": "validation-ja",
+      "status": "PASS",
+      "detail": "empty POST (lang=ja) -> 422; 4 inline errors + summary shown in Japanese; i18n-13-form-validation-ja.png"
+    },
+    {
+      "id": "submit-ja-done",
+      "status": "PASS",
+      "detail": "valid POST -> 303 -> /done?ref=62NCBMJAT5; Japanese chrome, authored title + saved success message kept, ja switch keeps ref; i18n-14-done-ja.png"
+    },
+    {
+      "id": "done-switch-en",
+      "status": "PASS",
+      "detail": "click English on done page -> ?lang=en&ref=62NCBMJAT5; English chrome, same reference number kept; i18n-15-done-en.png"
+    },
+    {
+      "id": "admin-submissions-en",
+      "status": "PASS",
+      "detail": "GET /admin/forms/e11d5794-6cc0-498a-b51c-577cc7a7b8b5/submissions -> English admin chrome, \"Submissions: 1\", summary keeps authored answers; i18n-16-admin-submissions-en.png"
+    },
+    {
+      "id": "admin-submission-detail-en",
+      "status": "PASS",
+      "detail": "GET /admin/submissions/042fd80b-5f6f-4ee5-9898-5b4bb3c93df3 -> English detail chrome; answers + consent \"Agreed\"; authored labels preserved; i18n-17-admin-submission-detail-en.png"
+    },
+    {
+      "id": "csv-consent-en-ja",
+      "status": "PASS",
+      "detail": "GET export.csv (lang=en) consent cell \"Agreed\"; (lang=ja) consent cell \"同意済み\"; authored headers unchanged; logs/i18n-e2e-export-en.csv, i18n-e2e-export-ja.csv"
+    },
+    {
+      "id": "admin-audit-ja",
+      "status": "PASS",
+      "detail": "GET /admin/audit (lang=ja) -> Japanese chrome + column headers, audit actions listed; i18n-18-admin-audit-ja.png"
+    },
+    {
+      "id": "admin-audit-switch-en",
+      "status": "PASS",
+      "detail": "click English on audit page -> /admin/audit?lang=en rendered in English in the same response; i18n-19-admin-audit-en.png"
+    },
+    {
+      "id": "admin-dashboard-ja",
+      "status": "PASS",
+      "detail": "GET /admin (lang=ja) -> Japanese dashboard with seeded form; i18n-20-admin-dashboard-ja.png"
+    },
+    {
+      "id": "close-dialog-en",
+      "status": "PASS",
+      "detail": "forms list close action -> window.confirm \"After closing \"多语言测试报名表 mxv2drs9\", the public page will no longer accept new submissions. Continue?\" -> form Closed (Reopen shown); i18n-21-admin-forms-closed-en.png"
+    },
+    {
+      "id": "public-closed-en",
+      "status": "PASS",
+      "detail": "GET /f/i18n-e2e-mxv2drs9 after closing -> English closed page; i18n-22-form-closed-en.png"
+    },
+    {
+      "id": "public-closed-ja",
+      "status": "PASS",
+      "detail": "click 日本語 on closed page -> ?lang=ja rendered in Japanese in the same response; i18n-23-form-closed-ja.png"
+    },
+    {
+      "id": "error-404-en",
+      "status": "PASS",
+      "detail": "GET /f/no-such-mxv2drs9 (lang=en) -> 404 error page in English with language switch; i18n-24-error-404-en.png"
+    },
+    {
+      "id": "error-404-ja",
+      "status": "PASS",
+      "detail": "click 日本語 on 404 page -> /f/no-such-mxv2drs9?lang=ja still 404 but error page rendered in Japanese; i18n-25-error-404-ja.png"
+    },
+    {
+      "id": "ratelimit-429-en",
+      "status": "PASS",
+      "detail": "6 rapid POSTs to /f/i18n-rl-mxv2drs9: first 5 -> [422,422,422,422,422], 6th -> 429 with Retry-After=60 and English 429 page through WAF; i18n-26-ratelimit-429-en.png"
+    }
+  ],
+  "consoleEvents": []
+}

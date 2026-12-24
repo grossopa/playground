@@ -1,0 +1,14 @@
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.366 s -- in com.jack.publicform.form.SubmissionValidatorTest
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in com.jack.publicform.form.FormSchemaValidatorTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.jack.publicform.security.RateLimitServiceTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.074 s -- in com.jack.publicform.security.AntiSpamServiceTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.588 s -- in com.jack.publicform.web.I18nHttpTest
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.160 s -- in com.jack.publicform.web.PublicFormFlowTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.583 s -- in com.jack.publicform.web.I18nFlowTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.452 s -- in com.jack.publicform.web.AdminPagesTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.057 s -- in com.jack.publicform.web.RateLimitAndAntiSpamFlowTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.224 s -- in com.jack.publicform.web.SecurityHardeningHttpTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.800 s -- in com.jack.publicform.web.AdminFormApiTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.112 s -- in com.jack.publicform.web.AuthFlowTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.jack.publicform.service.CsvExporterTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in com.jack.publicform.i18n.MessageBundleTest

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{admin/fragments :: head}"></th:block>
+    <title th:text="|#{dashboard.title} · #{admin.brand}|">仪表盘 · 表单管理后台</title>
+</head>
+<body class="admin-body">
+<div th:replace="~{admin/fragments :: nav(${activeNav})}"></div>
+<main class="admin-main">
+    <header class="page-head">
+        <div>
+            <h1 th:text="#{dashboard.title}">仪表盘</h1>
+            <p class="muted" th:text="#{dashboard.subtitle}">表单收集概况与最近动态</p>
+        </div>
+        <a class="btn primary" th:href="@{/admin/forms/new}" th:text="#{admin.newForm}">新建表单</a>
+    </header>
+
+    <section class="stat-grid">
+        <div class="stat-card">
+            <span class="stat-label" th:text="#{dashboard.stat.forms}">表单总数</span>
+            <strong th:text="${formTotal}">0</strong>
+            <span class="stat-sub" th:text="#{dashboard.stat.formsSub(${formPublished}, ${formDraft}, ${formClosed})}">已发布 0 · 草稿 0 · 已关闭 0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label" th:text="#{dashboard.stat.submissions}">提交总数</span>
+            <strong th:text="${submissionTotal}">0</strong>
+            <span class="stat-sub" th:text="#{dashboard.stat.submissionsSub}">全部表单累计</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label" th:text="#{dashboard.stat.week}">近 7 天提交</span>
+            <strong th:text="${submissionWeek}">0</strong>
+            <span class="stat-sub" th:text="#{dashboard.stat.weekSub}">最近一周新增</span>
+        </div>
+    </section>
+
+    <div class="dash-grid">
+        <section class="panel">
+            <div class="panel-head">
+                <h2 th:text="#{dashboard.recentSubmissions}">最近提交</h2>
+            </div>
+            <div class="table-wrap" th:if="${!recentSubmissions.isEmpty()}">
+                <table class="table">
+                    <thead>
+                    <tr><th th:text="#{table.reference}">参考编号</th><th th:text="#{table.form}">表单</th><th th:text="#{table.submittedAt}">提交时间</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${recentSubmissions}">
+                        <td><code th:text="${r.reference()}">REF</code></td>
+                        <td><a th:href="@{/admin/forms/{id}/submissions(id=${r.formId()})}" th:text="${r.formTitle()}">表单</a></td>
+                        <td class="nowrap" th:text="${r.submittedAt()}">时间</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted empty-inline" th:if="${recentSubmissions.isEmpty()}" th:text="#{dashboard.noSubmissions}">暂无提交记录</p>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2 th:text="#{dashboard.recentActivity}">最近操作</h2>
+                <a class="link" th:href="@{/admin/audit}" th:text="#{dashboard.allLogs}">全部日志</a>
+            </div>
+            <ul class="audit-mini" th:if="${!recentAudit.isEmpty()}">
+                <li th:each="a : ${recentAudit}">
+                    <span class="audit-mini-time muted small" th:text="${a.createdAt()}">时间</span>
+                    <span class="badge status-draft" th:text="${a.action()}">ACTION</span>
+                    <span class="small" th:text="${a.actor()}">actor</span>
+                </li>
+            </ul>
+            <p class="muted empty-inline" th:if="${recentAudit.isEmpty()}" th:text="#{dashboard.noActivity}">暂无操作记录</p>
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 th:text="#{dashboard.formsOverview}">表单概览</h2>
+            <a class="link" th:href="@{/admin/forms}" th:text="#{dashboard.manageAll}">管理全部</a>
+        </div>
+        <div class="table-wrap" th:if="${!recentForms.isEmpty()}">
+            <table class="table">
+                <thead>
+                <tr><th th:text="#{table.form}">表单</th><th th:text="#{table.status}">状态</th><th th:text="#{table.submissions}">提交数</th><th th:text="#{table.updatedAt}">更新时间</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${recentForms}">
+                    <td>
+                        <a class="strong" th:href="@{/admin/forms/{id}/edit(id=${row.form().id()})}" th:text="${row.form().title()}">标题</a>
+                        <div class="muted small"><code th:text="|/f/${row.form().slug()}|">/f/slug</code></div>
+                    </td>
+                    <td><span th:replace="~{admin/fragments :: statusBadge(${row.form().status()})}"></span></td>
+                    <td th:text="${row.submissions()}">0</td>
+                    <td class="nowrap" th:text="${row.updatedAt()}">时间</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="muted empty-inline" th:if="${recentForms.isEmpty()}" th:text="#{dashboard.noForms}">还没有表单，点击右上角“新建表单”开始创建。</p>
+    </section>
+</main>
+</body>
+</html>

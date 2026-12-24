@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{fragments :: head}"></th:block>
+    <title th:text="#{portal.title}">公开表单门户</title>
+</head>
+<body class="public-body">
+<div th:replace="~{fragments :: publicHeader('')}"></div>
+<main class="container public-main">
+    <section class="hero">
+        <p class="hero-kicker">PUBLIC FORMS</p>
+        <h1 th:text="#{portal.heading}">公开表单</h1>
+        <p class="hero-sub" th:text="#{portal.intro}">请选择需要填写的表单。您的提交会经过加密传输与严格校验，请如实填写。</p>
+    </section>
+
+    <section class="form-grid" th:if="${!forms.isEmpty()}">
+        <article class="form-tile" th:each="form : ${forms}">
+            <div class="form-tile-body">
+                <h2>
+                    <a th:href="@{/f/{slug}(slug=${form.slug()})}" th:text="${form.title()}">表单标题</a>
+                </h2>
+                <p class="form-tile-desc" th:if="${!form.description().isEmpty()}"
+                   th:text="${form.description()}">表单说明</p>
+            </div>
+            <div class="form-tile-foot">
+                <span class="muted small" th:text="#{portal.formCount(${#lists.size(form.schema().fields())})}">3 个问题</span>
+                <a class="btn primary sm" th:href="@{/f/{slug}(slug=${form.slug()})}" th:text="#{portal.fillForm}">填写表单</a>
+            </div>
+        </article>
+    </section>
+
+    <section class="empty-state" th:if="${forms.isEmpty()}">
+        <h2 th:text="#{portal.emptyTitle}">暂无可填写的表单</h2>
+        <p class="muted" th:text="#{portal.emptyBody}">管理员发布表单后会显示在这里，请稍后再来。</p>
+    </section>
+</main>
+<div th:replace="~{fragments :: publicFooter}"></div>
+</body>
+</html>

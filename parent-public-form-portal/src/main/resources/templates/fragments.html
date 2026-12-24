@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="head">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+</th:block>
+
+<div class="lang-switch" role="group" th:fragment="langSwitch(extra)" th:aria-label="#{nav.language}"
+     th:with="q=${extra != null ? extra : ''}">
+    <a th:href="|?lang=zh${q}|" th:classappend="${#locale.language == 'zh'} ? 'active' : ''"
+       th:aria-current="${#locale.language == 'zh'} ? 'true' : null" hreflang="zh-CN">中文</a>
+    <a th:href="|?lang=en${q}|" th:classappend="${#locale.language == 'en'} ? 'active' : ''"
+       th:aria-current="${#locale.language == 'en'} ? 'true' : null" hreflang="en">English</a>
+    <a th:href="|?lang=ja${q}|" th:classappend="${#locale.language == 'ja'} ? 'active' : ''"
+       th:aria-current="${#locale.language == 'ja'} ? 'true' : null" hreflang="ja">日本語</a>
+</div>
+
+<header class="site-header" th:fragment="publicHeader(extra)">
+    <div class="container site-header-inner">
+        <a class="brand" th:href="@{/}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span th:text="#{brand.portal}">公开表单门户</span>
+        </a>
+        <div class="site-header-tools">
+            <nav class="site-nav" th:aria-label="#{nav.main}">
+                <a th:href="@{/}" th:text="#{nav.allForms}">全部表单</a>
+            </nav>
+            <div th:replace="~{fragments :: langSwitch(${extra})}"></div>
+        </div>
+    </div>
+</header>
+
+<footer class="site-footer" th:fragment="publicFooter">
+    <div class="container">
+        <p th:text="#{footer.tagline}">Public Form Portal · 安全地收集每一份反馈</p>
+    </div>
+</footer>
+
+</body>
+</html>

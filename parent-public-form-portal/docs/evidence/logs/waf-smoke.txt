@@ -1,0 +1,62 @@
+== 1. 入口与安全响应头 ==
+PASS  http-redirects-to-https        Location: https://localhost:18443/
+PASS  redirect-target-is-https       https://localhost:18443/
+PASS  https-home-status              200
+PASS  hsts                           matches /^strict-transport-security: max-age=31536000/
+PASS  csp                            matches /^content-security-policy: default-src 'self'; script-src 'self'/
+PASS  x-frame-options                matches /^x-frame-options: DENY/
+PASS  x-content-type-options         matches /^x-content-type-options: nosniff/
+PASS  referrer-policy                matches /^referrer-policy: no-referrer/
+PASS  server-header                  matches /^server: nginx$/
+PASS  home-title                     found: 公开表单门户
+== 2. 管理员登录（经 WAF）==
+PASS  login-page-status              200
+PASS  csrf-cookie-flags              matches /^set-cookie: XSRF-TOKEN=[^;]+; Path=/; Secure; SameSite=Lax/
+PASS  admin-login                    303 /admin
+PASS  session-cookie-flags           matches /^set-cookie: JSESSIONID=[^;]+; Path=/; Secure; HttpOnly; SameSite=Lax/
+PASS  admin-dashboard-status         200
+PASS  dashboard-title                found: 仪表盘
+== 3. 通过 API 创建并发布表单 ==
+PASS  api-create-form                201
+PASS  api-publish-form               200
+== 3b. 经 WAF 更新已发布表单（PUT）与删除草稿（DELETE）==
+PASS  api-update-form-put            200
+PASS  api-update-form-version        found: "version":3
+PASS  api-create-draft               201
+PASS  api-delete-draft               204
+== 4. 公开表单填写（经 WAF 写入数据库）==
+PASS  portal-status                  200
+PASS  portal-lists-published-form    found: WAF 冒烟测试报名表
+PASS  public-form-status             200
+PASS  public-form-field              found: name="f_name"
+PASS  public-submit                  303 /f/waf-smoke-1797723869/done?ref=2WGCSVT9ES
+PASS  admin-submissions-status       200
+PASS  admin-submissions-count        found: 共 1 条提交
+PASS  admin-submissions-ref          found: 2WGCSVT9ES
+PASS  admin-submissions-answer       found: 张三
+PASS  csv-status                     200
+PASS  csv-content-type               matches /^content-type: text/csv/
+PASS  csv-disposition                matches /^content-disposition: attachment; filename="submissions-waf-smoke-1797723869-[0-9]{8}\.csv"/
+PASS  csv-utf8-bom                   efbbbf
+PASS  csv-contains-answer            found: 张三
+== 5. 伪造 X-Forwarded-For / X-Real-IP 无效 ==
+PASS  spoof-submit-1                 303 /f/waf-smoke-1797723869/done?ref=TF3VFFT54R
+PASS  spoof-submit-2                 303 /f/waf-smoke-1797723869/done?ref=582G72V8ZM
+PASS  xff-spoof-ignored              all 3 submissions hash to f2e3b828aaa9; != HMAC(1.2.3.4)=395be41f6bc1 and HMAC(9.9.9.9)=f1b0d09f0562
+== 6. WAF 拦截攻击请求 ==
+PASS  block-sqli                     HTTP 403 (WAF)
+PASS  block-sqli-union               HTTP 403 (WAF)
+PASS  block-xss                      HTTP 403 (WAF)
+PASS  block-lfi                      HTTP 403 (WAF)
+PASS  block-rce                      HTTP 403 (WAF)
+PASS  block-sqlmap-ua                HTTP 403 (WAF)
+PASS  block-nikto-ua                 HTTP 403 (WAF)
+PASS  block-path-traversal           HTTP 400
+PASS  block-xss-in-form-field        403
+PASS  block-sqli-in-form-field       403
+PASS  block-oversized-body-200kb     HTTP 400
+PASS  admin-after-attacks-status     200
+PASS  attacks-created-no-submission  found: 共 3 条提交
+===================================================================
+form_id=42c2b0b6-3bf8-4ecd-aade-74c49ba945a1 slug=waf-smoke-1797723869 refs=2WGCSVT9ES,TF3VFFT54R,582G72V8ZM
+PASS=52 FAIL=0

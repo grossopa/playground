@@ -1,0 +1,30 @@
+# Production profile: start with --spring.profiles.active=prod
+# Required environment variables: PORTAL_ADMIN_PASSWORD, PORTAL_APP_SECRET (>= 32 random chars)
+# Optional: PORTAL_ADMIN_USERNAME, PORTAL_DB_URL / PORTAL_DB_USERNAME / PORTAL_DB_PASSWORD
+spring:
+  datasource:
+    url: ${PORTAL_DB_URL:jdbc:h2:file:./data/portal;DB_CLOSE_ON_EXIT=FALSE}
+    username: ${PORTAL_DB_USERNAME:sa}
+    password: ${PORTAL_DB_PASSWORD:}
+  sql:
+    init:
+      mode: always
+
+server:
+  # Trust X-Forwarded-* only because the app is expected to sit behind the WAF / reverse proxy
+  # on a private network. Never expose this port directly to the internet in prod.
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        secure: true
+
+portal:
+  admin:
+    username: ${PORTAL_ADMIN_USERNAME:admin}
+    password: ${PORTAL_ADMIN_PASSWORD}
+  security:
+    app-secret: ${PORTAL_APP_SECRET}
+    cookie-secure: true
+    hsts-enabled: true
+    strict: true

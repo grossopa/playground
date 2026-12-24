@@ -1,0 +1,118 @@
+{
+  "title": "2026 秋季产品发布会报名表",
+  "slug": "demo-conference-2026",
+  "description": "请填写以下信息完成报名。带 * 的为必填项，您的信息仅用于本次活动的通知与签到。",
+  "settings": {
+    "submitButtonLabel": "提交报名",
+    "successMessage": "报名成功！请留意您的邮箱通知。"
+  },
+  "schema": {
+    "fields": [
+      {
+        "key": "name",
+        "type": "TEXT",
+        "label": "姓名",
+        "required": true,
+        "placeholder": "请输入真实姓名",
+        "helpText": "用于制作签到证件",
+        "constraints": {
+          "minLength": 2,
+          "maxLength": 30
+        }
+      },
+      {
+        "key": "email",
+        "type": "EMAIL",
+        "label": "邮箱",
+        "required": true,
+        "placeholder": "name@example.com",
+        "helpText": "活动通知将发送至此邮箱"
+      },
+      {
+        "key": "phone",
+        "type": "PHONE",
+        "label": "手机号",
+        "required": true,
+        "placeholder": "请输入 11 位手机号"
+      },
+      {
+        "key": "company",
+        "type": "TEXT",
+        "label": "公司 / 组织",
+        "required": false,
+        "placeholder": "例如：示例科技有限公司"
+      },
+      {
+        "key": "attendees",
+        "type": "NUMBER",
+        "label": "参会人数",
+        "required": true,
+        "placeholder": "1 - 10",
+        "constraints": {
+          "minValue": "1",
+          "maxValue": "10"
+        }
+      },
+      {
+        "key": "visit_date",
+        "type": "DATE",
+        "label": "预计到场日期",
+        "required": true,
+        "helpText": "可选范围：2026-12-01 至 2027-03-31",
+        "constraints": {
+          "minValue": "2026-12-01",
+          "maxValue": "2027-03-31"
+        }
+      },
+      {
+        "key": "session",
+        "type": "SELECT",
+        "label": "参加场次",
+        "required": true,
+        "options": [
+          "上午场（产品发布）",
+          "下午场（技术专场）"
+        ]
+      },
+      {
+        "key": "meal",
+        "type": "RADIO",
+        "label": "用餐偏好",
+        "required": true,
+        "options": [
+          "标准餐",
+          "素食",
+          "清真餐"
+        ]
+      },
+      {
+        "key": "interests",
+        "type": "CHECKBOX",
+        "label": "关注方向（可多选）",
+        "required": false,
+        "options": [
+          "AI 助手",
+          "低代码平台",
+          "数据安全",
+          "云原生"
+        ]
+      },
+      {
+        "key": "notes",
+        "type": "TEXTAREA",
+        "label": "备注",
+        "required": false,
+        "placeholder": "其他需要说明的事项（选填）",
+        "constraints": {
+          "maxLength": 500
+        }
+      },
+      {
+        "key": "consent",
+        "type": "CONSENT",
+        "label": "我已知悉并同意主办方收集上述信息用于本次活动",
+        "required": true
+      }
+    ]
+  }
+}

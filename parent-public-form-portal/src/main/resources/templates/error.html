@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{fragments :: head}"></th:block>
+    <title th:text="|#{error.pageTitle} ${status}|">错误</title>
+</head>
+<body class="public-body simple-page">
+<main class="simple-card">
+    <p class="simple-code" th:text="${status}">404</p>
+    <h1 th:if="${status == 403}" th:text="#{error.403.title}">无权访问</h1>
+    <h1 th:if="${status == 404}" th:text="#{error.404.title}">页面不存在</h1>
+    <h1 th:if="${status != 403 and status != 404}" th:text="#{error.other.title}">出错了</h1>
+    <p class="muted" th:if="${status == 403}" th:text="#{error.403.body}">您没有权限访问该页面，或安全校验未通过。</p>
+    <p class="muted" th:if="${status == 404}" th:text="#{error.404.body}">您访问的内容不存在或已被移除。</p>
+    <p class="muted" th:if="${status != 403 and status != 404}" th:text="#{error.other.body}">服务器暂时无法处理您的请求，请稍后重试。</p>
+    <p><a class="btn ghost" th:href="@{/}" th:text="#{error.home}">返回首页</a></p>
+    <div class="lang-switch-wrap">
+        <div th:replace="~{fragments :: langSwitch('')}"></div>
+    </div>
+</main>
+</body>
+</html>

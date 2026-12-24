@@ -1,0 +1,102 @@
+{
+  "base": "https://localhost:18443",
+  "finishedAt": "2026-12-19T23:46:02.292Z",
+  "demoFormId": "db824f0f-776c-41eb-934e-bcf9983242f7",
+  "draftFormId": "31f8935d-ded5-4ed9-97d0-9afd1ee39ff5",
+  "submissionReference": "AYGPTG4YSE",
+  "ipHashShortShown": "f2e3b828aaa9",
+  "steps": [
+    {
+      "id": "portal-home",
+      "status": "PASS",
+      "detail": "GET / -> 200 via HTTPS; HSTS + CSP + Server: nginx; 01-portal-home.png"
+    },
+    {
+      "id": "admin-login",
+      "status": "PASS",
+      "detail": "POST /admin/login (form + masked _csrf) -> 303 -> /admin"
+    },
+    {
+      "id": "cookie-flags",
+      "status": "PASS",
+      "detail": "JSESSIONID httpOnly=true secure=true sameSite=Lax; XSRF-TOKEN secure=true sameSite=Lax"
+    },
+    {
+      "id": "seed-demo-form",
+      "status": "PASS",
+      "detail": "POST /api/admin/forms -> 201 id=db824f0f-776c-41eb-934e-bcf9983242f7; POST /publish -> 200 PUBLISHED; slug=demo-conference-2026"
+    },
+    {
+      "id": "admin-forms-list",
+      "status": "PASS",
+      "detail": "GET /admin/forms -> 200; lists demo form; 03-admin-forms.png"
+    },
+    {
+      "id": "admin-builder-render",
+      "status": "PASS",
+      "detail": "GET /admin/forms/{id}/edit -> builder renders 11 fields (10 field types) with editor; 04-admin-builder-published.png"
+    },
+    {
+      "id": "builder-ui-create-publish",
+      "status": "PASS",
+      "detail": "new form via UI builder: save -> DRAFT (id=31f8935d-ded5-4ed9-97d0-9afd1ee39ff5) -> publish -> PUBLISHED; 05, 06 screenshots"
+    },
+    {
+      "id": "portal-lists-forms",
+      "status": "PASS",
+      "detail": "GET / -> lists demo form and satisfaction survey; 07-portal-with-published-forms.png"
+    },
+    {
+      "id": "public-form-render",
+      "status": "PASS",
+      "detail": "GET /f/demo-conference-2026 -> 200; 11 fields rendered; 08-public-form.png"
+    },
+    {
+      "id": "public-form-422",
+      "status": "PASS",
+      "detail": "empty POST -> 422 re-rendered with 8 inline field errors + alert; 09-public-form-validation-errors.png"
+    },
+    {
+      "id": "public-submit-success",
+      "status": "PASS",
+      "detail": "valid POST -> 303 -> /done?ref=AYGPTG4YSE; page shows same ref + success message; 10-submit-success.png"
+    },
+    {
+      "id": "admin-submissions-list",
+      "status": "PASS",
+      "detail": "GET /admin/forms/{id}/submissions -> 共 1 条提交, ref=AYGPTG4YSE, 答案预览; 11-admin-submissions.png"
+    },
+    {
+      "id": "admin-submission-detail",
+      "status": "PASS",
+      "detail": "GET /admin/submissions/018ff982-58fb-44a0-88eb-8704d13c03df -> all 10 answers + ref; IP hash shown=f2e3b828aaa9 (raw IP not shown); 12-admin-submission-detail.png"
+    },
+    {
+      "id": "csv-export",
+      "status": "PASS",
+      "detail": "GET /admin/forms/{id}/export.csv -> 200; BOM=efbbbf; attachment; filename=\"submissions-demo-conference-2026-20261219.csv\"; file export-demo-conference-2026.csv"
+    },
+    {
+      "id": "admin-audit",
+      "status": "PASS",
+      "detail": "GET /admin/audit -> LOGIN_SUCCESS, FORM_CREATED, FORM_UPDATED/PUBLISHED, SUBMISSION_RECEIVED, SUBMISSIONS_EXPORTED present; 13-admin-audit.png"
+    },
+    {
+      "id": "admin-dashboard",
+      "status": "PASS",
+      "detail": "GET /admin -> stats + recent submissions/audit; 14-admin-dashboard.png"
+    },
+    {
+      "id": "waf-block-403",
+      "status": "PASS",
+      "detail": "GET /?q=<script>alert(1)</script> -> HTTP 403 (nginx/ModSecurity CRS); 15-waf-block-403.png"
+    }
+  ],
+  "consoleEvents": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 422 ()",
+      "page": "https://localhost:18443/f/demo-conference-2026"
+    }
+  ]
+}
