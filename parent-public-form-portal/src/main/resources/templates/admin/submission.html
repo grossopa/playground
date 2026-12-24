@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{admin/fragments :: head}"></th:block>
+    <title th:text="|#{submission.title} ${submission.reference()} · #{admin.brand}|">提交详情 · 表单管理后台</title>
+</head>
+<body class="admin-body">
+<div th:replace="~{admin/fragments :: nav(${activeNav})}"></div>
+<main class="admin-main">
+    <header class="page-head">
+        <div>
+            <h1 th:text="#{submission.heading}">提交详情</h1>
+            <p class="muted">
+                <span th:text="${form.title()}">表单标题</span> ·
+                <code th:text="${submission.reference()}">REF</code>
+            </p>
+        </div>
+        <div class="actions">
+            <a class="btn ghost" th:href="@{/admin/forms/{id}/submissions(id=${form.id()})}" th:text="#{submission.back}">返回数据列表</a>
+        </div>
+    </header>
+
+    <section class="panel">
+        <h2 th:text="#{submission.answers}">回答内容</h2>
+        <div class="table-wrap">
+            <table class="table answer-table">
+                <thead>
+                <tr><th th:text="#{submission.col.field}">字段</th><th th:text="#{submission.col.answer}">回答</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${answers}">
+                    <td>
+                        <span class="strong" th:text="${a.label()}">字段名</span>
+                        <div class="muted small"><code th:text="${a.key()}">key</code></div>
+                    </td>
+                    <td class="answer-value" th:text="${a.value()}">回答</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2 th:text="#{submission.info}">提交信息</h2>
+        <dl class="meta-list">
+            <div><dt th:text="#{submission.reference}">参考编号</dt><dd><code th:text="${submission.reference()}">REF</code></dd></div>
+            <div><dt th:text="#{submission.formVersion}">表单版本</dt><dd th:text="|v${submission.formVersion()}|">v1</dd></div>
+            <div><dt th:text="#{submission.submittedAt}">提交时间</dt><dd th:text="${submittedAt}">时间</dd></div>
+            <div><dt th:text="#{submission.ipHash}">来源 IP（哈希）</dt><dd><code th:text="${ipShort}">abcd1234</code></dd></div>
+            <div class="span-2"><dt>User-Agent</dt><dd class="break-all" th:text="${userAgent}">—</dd></div>
+        </dl>
+        <p class="muted small" th:text="#{submission.privacyNote}">出于隐私保护，系统仅保存来源 IP 的不可逆哈希前缀，不存储原始 IP 地址。</p>
+    </section>
+</main>
+</body>
+</html>

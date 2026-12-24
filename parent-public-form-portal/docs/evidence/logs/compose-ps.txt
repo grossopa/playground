@@ -1,0 +1,3 @@
+NAME                       IMAGE                                        COMMAND                  SERVICE   CREATED         STATUS                        PORTS
+public-form-portal-app-1   public-form-portal:0.1.0                     "java -jar /app/app.…"   app       2 minutes ago   Up About a minute (healthy)   8080/tcp
+public-form-portal-waf-1   docker.1ms.run/owasp/modsecurity-crs:nginx   "/docker-entrypoint.…"   waf       24 hours ago    Up 24 hours (healthy)         0.0.0.0:18080->8080/tcp, [::]:18080->8080/tcp, 0.0.0.0:18443->8443/tcp, [::]:18443->8443/tcp

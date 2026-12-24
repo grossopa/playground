@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{admin/fragments :: head}"></th:block>
+    <title th:text="#{login.title}">管理员登录</title>
+</head>
+<body class="public-body login-body">
+<main class="login-wrap">
+    <article class="form-card login-card">
+        <div class="login-lang">
+            <div th:replace="~{fragments :: langSwitch('')}"></div>
+        </div>
+        <div class="login-brand">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <div>
+                <h1 th:text="#{login.heading}">管理员登录</h1>
+                <p class="muted small" th:text="#{login.subtitle}">Public Form Portal 管理后台</p>
+            </div>
+        </div>
+
+        <div class="alert success" th:if="${param.logout != null}" th:text="#{login.loggedOut}">您已安全退出登录。</div>
+        <div class="alert error" th:if="${param.error != null}" th:text="#{login.failed}">用户名或密码错误，或账号已被临时锁定，请稍后重试。</div>
+
+        <form th:action="@{/admin/login}" method="post" class="pf-form">
+            <div class="pf-field">
+                <label class="pf-label" for="username" th:text="#{login.username}">用户名</label>
+                <input class="pf-input" id="username" name="username" type="text"
+                       autocomplete="username" required autofocus maxlength="64">
+            </div>
+            <div class="pf-field">
+                <label class="pf-label" for="password" th:text="#{login.password}">密码</label>
+                <input class="pf-input" id="password" name="password" type="password"
+                       autocomplete="current-password" required maxlength="128">
+            </div>
+            <div class="pf-actions">
+                <button type="submit" class="btn primary lg block" th:text="#{login.submit}">登录</button>
+            </div>
+        </form>
+
+        <p class="muted small center-text"><a th:href="@{/}" th:text="#{login.back}">返回公开门户</a></p>
+    </article>
+</main>
+</body>
+</html>

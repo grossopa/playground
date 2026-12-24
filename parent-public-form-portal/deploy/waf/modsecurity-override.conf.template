@@ -1,0 +1,20 @@
+# Rendered to /etc/nginx/modsecurity.d/modsecurity-override.conf and included by
+# /etc/modsecurity.d/setup.conf after modsecurity.conf and before the CRS rules.
+#
+# Use this file to tune CRS false positives found in your own traffic, e.g.:
+#
+#   # Allow Chinese free-text answers that trip a specific rule
+#   SecRuleRemoveById 942430
+#
+#   # Disable one rule only on public form submissions
+#   SecRule REQUEST_FILENAME "@beginsWith /f/" \
+#       "id:1001,phase:1,pass,nolog,ctl:ruleRemoveById=942430"
+#
+# Keep rules enabled globally where possible; prefer narrow path-scoped
+# exclusions over disabling a rule ID for the whole site.
+
+# The admin builder updates forms with PUT and deletes drafts with DELETE.
+# CRS 911100 only permits GET/HEAD/POST/OPTIONS by default (REQUEST-901 fills
+# that default only when tx.allowed_methods is unset). The app enforces session
+# auth, CSRF and authorization on /api/admin/** itself.
+SecAction "id:1000,phase:1,pass,nolog,t:none,setvar:'tx.allowed_methods=|GET| |HEAD| |POST| |OPTIONS| |PUT| |DELETE|'"

@@ -1,0 +1,7 @@
+data/
+.git/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+deploy/

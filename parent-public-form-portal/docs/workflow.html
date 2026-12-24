@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public Form Portal · 工作流图</title>
+<meta name="description" content="Public Form Portal 工作流图：架构边界、公开提交流程、管理后台流程、表单生命周期、安全纵深与数据模型。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ca2420'/%3E%3Cpath d='M20 16h16c8 0 13 4.6 13 11.5S44 39 36 39h-7v9h-9V16zm9 7.5v8h6.2c3 0 4.8-1.5 4.8-4s-1.8-4-4.8-4H29z' fill='%23ffffff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --text: #101828;
+    --muted: #667085;
+    --border: #e4e7ec;
+    --border-strong: #d0d5dd;
+    --primary: #ca2420;
+    --primary-hover: #a51d1a;
+    --primary-soft: #fbefee;
+    --primary-border: #f1c8c7;
+    --primary-rgb: 202, 36, 32;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+    --success: #059669;
+    --success-soft: #f0fdf9;
+    --success-border: #a7f3d0;
+    --warn: #b54708;
+    --warn-soft: #fffaeb;
+    --warn-border: #fedf89;
+    --slate: #344054;
+    --slate-soft: #f2f4f7;
+    --shadow: 0 12px 32px -18px rgba(15, 23, 42, .22);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    color-scheme: light;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code {
+    font-family: var(--mono);
+    font-size: .86em;
+    background: var(--slate-soft);
+    color: var(--slate);
+    border-radius: 6px;
+    padding: 1px 6px;
+    overflow-wrap: anywhere;
+  }
+
+  h1, h2, h3 { color: var(--text); }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(255, 255, 255, .94);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+    flex: none;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ca2420, #961512);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-text strong { font-size: .88rem; letter-spacing: -.01em; }
+  .brand-text span { font-size: .7rem; color: var(--muted); }
+  .toc {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc a {
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: .8rem;
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 8px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .toc a:hover { background: var(--primary-soft); color: var(--primary-hover); }
+
+  /* ---------- Page & hero ---------- */
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 26px 24px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .hero { padding: 14px 4px 2px; scroll-margin-top: 76px; }
+  .eyebrow {
+    margin: 0 0 10px;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .16em;
+    color: var(--primary);
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(1.7rem, 3.4vw, 2.3rem);
+    letter-spacing: -.02em;
+    line-height: 1.2;
+  }
+  .hero h1 span { color: var(--primary); }
+  .lede {
+    margin: 12px 0 16px;
+    max-width: 800px;
+    color: #475467;
+    font-size: .95rem;
+    line-height: 1.7;
+  }
+  .meta-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .76rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--slate);
+  }
+  .chip-primary {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary-hover);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: .78rem;
+    color: var(--slate);
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+  .dot-public { background: var(--primary); }
+  .dot-admin { background: var(--slate); border-radius: 50%; }
+  .dot-block { background: var(--danger-soft); border: 2px solid var(--danger); border-radius: 50%; }
+  .dot-ok { background: var(--success); }
+  .dot-edge { background: linear-gradient(135deg, #fbefee, #f1c8c7); border: 1px solid var(--primary); }
+
+  /* ---------- Section shell ---------- */
+  .section {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 26px 30px 30px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    scroll-margin-top: 76px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px 24px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .kicker {
+    margin: 0 0 4px;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    color: var(--primary);
+  }
+  .sec-head h2 { margin: 0; font-size: 1.32rem; letter-spacing: -.01em; }
+  .sec-desc {
+    margin: 0;
+    max-width: 470px;
+    color: var(--muted);
+    font-size: .84rem;
+    line-height: 1.6;
+    text-align: right;
+  }
+
+  /* ---------- Architecture layers ---------- */
+  .layers { display: flex; flex-direction: column; }
+  .layer {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    background: var(--surface);
+  }
+  .layer-id h3 { margin: 8px 0 6px; font-size: 1.02rem; }
+  .layer-id p { margin: 0; font-size: .8rem; color: var(--muted); line-height: 1.55; }
+  .layer-id code { font-size: .74rem; }
+  .zone-tag {
+    display: inline-block;
+    font-size: .64rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--slate-soft);
+    color: var(--slate);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+  }
+  .layer-edge {
+    border-color: var(--primary-border);
+    background: linear-gradient(180deg, #ffffff 0%, #fdf6f5 100%);
+    box-shadow: 0 10px 26px -22px rgba(var(--primary-rgb), .55);
+  }
+  .layer-edge .zone-tag { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .layer-app { border-color: var(--border-strong); }
+  .layer-data { background: var(--surface-2); }
+  .layer-data .zone-tag { background: #ecfdf5; border-color: var(--success-border); color: #047857; }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+  .fact {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, .78);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .layer-edge .fact { background: #fff; border-color: #f6dcdb; }
+  .fact span {
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .fact b { font-size: .82rem; line-height: 1.35; color: var(--text); }
+  .fact small { font-size: .72rem; color: var(--muted); line-height: 1.45; }
+  .fact code { font-size: .7rem; }
+
+  .mini-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mini {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .codes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .codes code { font-size: .74rem; }
+
+  .who {
+    display: inline-flex;
+    align-items: center;
+    font-size: .7rem;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    letter-spacing: .02em;
+  }
+  .who-public { background: var(--primary-soft); color: var(--primary-hover); border: 1px solid var(--primary-border); }
+  .who-admin { background: var(--slate-soft); color: var(--slate); border: 1px solid var(--border-strong); }
+  .who-waf { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); }
+
+  .pipeline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 4px;
+    margin-bottom: 10px;
+  }
+  .p-node {
+    font-family: var(--mono);
+    font-size: .72rem;
+    font-weight: 700;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 4px 8px;
+    color: var(--slate);
+    white-space: nowrap;
+  }
+  .p-arrow {
+    width: 14px;
+    height: 2px;
+    background: var(--border-strong);
+    position: relative;
+    flex: none;
+  }
+  .p-arrow::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    top: -3px;
+    border-left: 5px solid var(--border-strong);
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+  }
+
+  .db-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+  .db {
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+  }
+  .db code {
+    font-weight: 700;
+    color: var(--primary-hover);
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    font-size: .76rem;
+  }
+  .db small { color: var(--muted); font-size: .74rem; }
+
+  .layer-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .layer-link::before, .layer-link::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    border-radius: 2px;
+  }
+  .layer-link::before { background: linear-gradient(90deg, rgba(var(--primary-rgb), 0), var(--primary-border)); }
+  .layer-link::after { background: linear-gradient(90deg, var(--primary-border), rgba(var(--primary-rgb), 0)); }
+  .link-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    border: 1px dashed var(--primary-border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--primary-hover);
+    font-size: .76rem;
+    font-weight: 700;
+    text-align: center;
+    min-width: 0;
+  }
+  .link-pill .tri {
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid var(--primary);
+    flex: none;
+  }
+
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .note {
+    border: 1px dashed var(--border-strong);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    font-size: .82rem;
+    color: var(--slate);
+    line-height: 1.6;
+  }
+  .note b { display: block; font-size: .78rem; color: var(--text); margin-bottom: 4px; }
+  .note code { font-size: .74rem; }
+
+  /* ---------- Flow timeline ---------- */
+  .flow { list-style: none; margin: 0; padding: 0; }
+  .step {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 16px;
+    position: relative;
+    padding-bottom: 18px;
+  }
+  .step:last-child { padding-bottom: 0; }
+  .step::before {
+    content: "";
+    position: absolute;
+    left: 21px;
+    top: 46px;
+    bottom: -4px;
+    width: 2px;
+    background: linear-gradient(180deg, var(--border), var(--primary-border));
+  }
+  .step:last-child::before { display: none; }
+  .step-rail { display: flex; justify-content: center; }
+  .step-num {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1rem;
+    color: #fff;
+    background: var(--primary);
+    box-shadow: 0 6px 14px -6px rgba(var(--primary-rgb), .55);
+    flex: none;
+  }
+  .step.is-good .step-num { background: var(--success); box-shadow: 0 6px 14px -6px rgba(5, 150, 105, .5); }
+  .step.is-admin .step-num { background: var(--slate); box-shadow: 0 6px 14px -6px rgba(52, 64, 84, .45); }
+  .flow.is-admin .step::before { background: linear-gradient(180deg, var(--border), var(--border-strong)); }
+
+  .step-card {
+    min-width: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px 16px;
+  }
+  .step.is-good .step-card {
+    border-color: var(--success-border);
+    background: linear-gradient(180deg, #ffffff 0%, #f7fefb 100%);
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .step-head h3 { margin: 0; font-size: 1rem; letter-spacing: -.01em; }
+  .step-head .actor { margin-left: auto; }
+  .step-card p { margin: 0; font-size: .86rem; color: #475467; line-height: 1.7; }
+  .step-card p code { font-size: .78rem; }
+
+  .method {
+    font-family: var(--mono);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--slate);
+    white-space: nowrap;
+  }
+  .method.post { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary-hover); }
+  .path {
+    font-family: var(--mono);
+    font-size: .76rem;
+    background: var(--slate-soft);
+    border-radius: 6px;
+    padding: 2px 7px;
+    color: var(--slate);
+    overflow-wrap: anywhere;
+  }
+
+  .actor {
+    display: inline-flex;
+    align-items: center;
+    font-size: .68rem;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .actor-public { background: var(--primary-soft); color: var(--primary-hover); border: 1px solid var(--primary-border); }
+  .actor-admin { background: var(--slate-soft); color: var(--slate); border: 1px solid var(--border-strong); }
+  .actor-waf { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); }
+
+  .outcomes { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .outcome {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    font-size: .82rem;
+    line-height: 1.55;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--slate);
+  }
+  .outcome code { font-size: .74rem; background: rgba(255, 255, 255, .72); }
+  .outcome-tag {
+    flex: none;
+    font-family: var(--mono);
+    font-size: .7rem;
+    font-weight: 800;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #eef0f3;
+    color: var(--slate);
+    white-space: nowrap;
+    margin-top: 1px;
+  }
+  .outcome.ok { border-color: var(--success-border); background: var(--success-soft); }
+  .outcome.ok .outcome-tag { background: #d1fae5; color: #047857; }
+  .outcome.block { border-color: var(--danger-border); background: var(--danger-soft); }
+  .outcome.block .outcome-tag { background: #fee2e2; color: #b42318; }
+  .outcome.warn { border-color: var(--warn-border); background: var(--warn-soft); }
+  .outcome.warn .outcome-tag { background: #fef0c7; color: var(--warn); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chips code { font-size: .72rem; }
+
+  /* ---------- State machine ---------- */
+  .fsm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr) 128px minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .state {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    background: var(--surface-2);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .state.draft { background: var(--primary-soft); border-color: var(--primary-border); }
+  .state.published { background: var(--success-soft); border-color: var(--success-border); }
+  .state.closed { background: var(--slate-soft); border-color: var(--border-strong); }
+  .state-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .state-badge {
+    font-family: var(--mono);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: #fff;
+    background: var(--primary);
+  }
+  .state.published .state-badge { background: var(--success); }
+  .state.closed .state-badge { background: #475467; }
+  .state h3 { margin: 0; font-size: 1rem; }
+  .state ul {
+    margin: 0;
+    padding-left: 1.05rem;
+    font-size: .83rem;
+    color: var(--slate);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.55;
+  }
+  .state code { font-size: .74rem; background: rgba(255, 255, 255, .7); }
+  .state .exit {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(152, 162, 179, .55);
+    font-size: .76rem;
+    color: var(--slate);
+    line-height: 1.55;
+  }
+  .fsm-conn {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 8px;
+    min-width: 0;
+  }
+  .edge { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .edge-label {
+    font-family: var(--mono);
+    font-size: .72rem;
+    font-weight: 800;
+    color: var(--primary-hover);
+  }
+  .edge-arrow { display: flex; align-items: center; width: 100%; color: var(--primary); }
+  .edge-arrow .bar { flex: 1; height: 2px; background: currentColor; border-radius: 2px; opacity: .6; }
+  .edge-arrow .tri {
+    width: 0;
+    height: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 8px solid currentColor;
+    flex: none;
+  }
+  .edge-arrow.left .tri { border-left: 0; border-right: 8px solid currentColor; }
+
+  .fsm-notes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: .82rem;
+    color: var(--slate);
+    line-height: 1.6;
+  }
+  .fsm-notes code { font-size: .74rem; }
+
+  /* ---------- Guards ---------- */
+  .guard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .guard {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    background: #fff;
+    min-width: 0;
+  }
+  .guard-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .guard-badge {
+    font-family: var(--mono);
+    font-size: .64rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    padding: 3px 7px;
+    border-radius: 7px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    color: var(--primary-hover);
+    white-space: nowrap;
+  }
+  .guard h3 { margin: 0; font-size: .94rem; }
+  .guard p { margin: 0; font-size: .84rem; color: #475467; line-height: 1.65; }
+  .guard code { font-size: .74rem; }
+
+  /* ---------- Data model ---------- */
+  .relation {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border: 1px dashed var(--primary-border);
+    border-radius: 12px;
+    background: var(--primary-soft);
+    font-size: .8rem;
+    color: var(--slate);
+  }
+  .rel-arrow { font-family: var(--mono); font-weight: 800; color: var(--primary-hover); font-size: .76rem; }
+  .rel-note { color: var(--slate); }
+  .tbl-name {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: .82rem;
+    color: var(--primary-hover);
+    background: #fff;
+    padding: 2px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--primary-border);
+  }
+  .data-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .tbl-card {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    background: #fff;
+    min-width: 0;
+  }
+  .tbl-card .tbl-name { display: inline-block; margin-bottom: 8px; }
+  .cols { display: flex; flex-wrap: wrap; gap: 5px; }
+  .col {
+    font-family: var(--mono);
+    font-size: .72rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 6px;
+    color: var(--slate);
+  }
+  .col.pk { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary-hover); font-weight: 700; }
+  .col.fk { border-color: var(--success-border); background: var(--success-soft); color: #047857; font-weight: 700; }
+  .tbl-note { margin: 8px 0 0; font-size: .8rem; color: var(--muted); line-height: 1.6; }
+  .tbl-note code { font-size: .72rem; }
+
+  /* ---------- Params ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stat {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    background: #fff;
+    min-width: 0;
+  }
+  .stat-val {
+    font-size: 1.28rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--primary);
+    line-height: 1.25;
+  }
+  .stat-label { font-size: .84rem; font-weight: 700; margin-top: 3px; }
+  .stat-sub { font-size: .74rem; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+
+  .foot {
+    text-align: center;
+    color: var(--muted);
+    font-size: .78rem;
+    padding: 6px 8px 0;
+    line-height: 1.7;
+  }
+  .foot code { font-size: .72rem; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1040px) {
+    .layer { grid-template-columns: 1fr; gap: 12px; }
+    .layer-id p { max-width: 680px; }
+  }
+
+  @media (max-width: 900px) {
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .notes { grid-template-columns: 1fr; }
+    .guard-grid { grid-template-columns: 1fr; }
+    .data-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sec-desc { text-align: left; }
+    .fsm { grid-template-columns: 1fr; }
+    .fsm-conn { padding: 10px 0; }
+    .fsm-conn .edge-arrow { width: 64px; margin: 0 auto; transform: rotate(90deg); }
+    .fsm-notes { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .topbar-inner { padding: 9px 14px; gap: 10px; }
+    .brand-text span { display: none; }
+    .page { padding: 18px 14px 40px; gap: 16px; }
+    .section { padding: 20px 16px 22px; border-radius: 16px; }
+    .hero { padding: 8px 2px 0; }
+    .facts, .mini-grid, .db-grid, .stats { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; }
+    .step-num { width: 34px; height: 34px; border-radius: 10px; font-size: .86rem; }
+    .step::before { left: 17px; top: 38px; }
+    .step-card { padding: 12px 12px 14px; }
+    .layer { padding: 14px; }
+    .layer-link::before, .layer-link::after { display: none; }
+    .fsm-notes { padding: 10px 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff; }
+    .topbar { position: static; backdrop-filter: none; }
+    .page { max-width: none; padding: 0; }
+    .section { box-shadow: none; }
+    .step, .state, .guard, .tbl-card, .stat, .layer { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span class="brand-text"><strong>Public Form Portal</strong><span>工作流图</span></span>
+    </a>
+    <nav class="toc" aria-label="章节导航">
+      <a href="#architecture">架构边界</a>
+      <a href="#public-flow">公开提交</a>
+      <a href="#admin-flow">管理后台</a>
+      <a href="#lifecycle">表单生命周期</a>
+      <a href="#guards">安全纵深</a>
+      <a href="#data">数据模型</a>
+      <a href="#params">参数速查</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top" class="page">
+
+  <!-- ================= HERO ================= -->
+  <section class="hero" aria-label="概述">
+    <p class="eyebrow">WORKFLOW DIAGRAM · 2026-12</p>
+    <h1>公开表单门户 <span>工作流总览</span></h1>
+    <p class="lede">
+      动态表单创建 → 安全发布 → 公网收集 → 分层校验 → 事务入库 → 审计与导出。
+      以下流程、阈值与表结构均对应仓库当前实现（Spring Boot 4.2.1 + Spring Security 7.2.1 + OWASP ModSecurity CRS 4.31.0，含 prod profile 差异）。
+    </p>
+    <div class="meta-chips">
+      <span class="chip chip-primary">主题 #ca2420 · 白底</span>
+      <span class="chip">WAF：nginx + ModSecurity CRS 4.31.0</span>
+      <span class="chip">App：Spring Boot 4.2.1 / Java 25</span>
+      <span class="chip">DB：H2 2.5.252 · PostgreSQL 42.7.15</span>
+      <span class="chip">界面语言：zh（默认）· en · ja</span>
+    </div>
+    <div class="legend" aria-label="图例">
+      <span class="legend-item"><i class="dot dot-public"></i>公开访客路径</span>
+      <span class="legend-item"><i class="dot dot-admin"></i>管理员路径</span>
+      <span class="legend-item"><i class="dot dot-block"></i>拦截 / 拒绝</span>
+      <span class="legend-item"><i class="dot dot-ok"></i>持久化 / 成功</span>
+      <span class="legend-item"><i class="dot dot-edge"></i>WAF 边界</span>
+    </div>
+  </section>
+
+  <!-- ================= 01 ARCHITECTURE ================= -->
+  <section id="architecture" class="section" aria-labelledby="architecture-title">
+    <header class="sec-head">
+      <div>
+        <p class="kicker">01 · ARCHITECTURE</p>
+        <h2 id="architecture-title">部署边界与请求路径</h2>
+      </div>
+      <p class="sec-desc">只有 WAF 发布宿主端口；app 仅挂在 <code>internal: true</code> 的 <code>backend</code> 网络，无宿主端口映射。</p>
+    </header>
+
+    <div class="layers" role="group" aria-label="请求流经的四个层次：浏览器、WAF、Spring Boot 应用、数据库">
+
+      <article class="layer layer-client">
+        <div class="layer-id">
+          <span class="zone-tag">CLIENT</span>
+          <h3>浏览器</h3>
+          <p>公开门户与后台共用同一站点，按路径与角色分流；界面语言由 <code>lang</code> Cookie 决定（不读取 <code>Accept-Language</code>）。</p>
+        </div>
+        <div class="layer-body">
+          <div class="mini-grid">
+            <div class="mini">
+              <span class="who who-public">公开访客</span>
+              <div class="codes">
+                <code>GET /</code>
+                <code>GET /f/{slug}</code>
+                <code>POST /f/{slug}</code>
+                <code>GET /f/{slug}/done</code>
+              </div>
+            </div>
+            <div class="mini">
+              <span class="who who-admin">管理员</span>
+              <div class="codes">
+                <code>/admin/login</code>
+                <code>/admin/**</code>
+                <code>/api/admin/forms/**</code>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <div class="layer-link" aria-hidden="true">
+        <span class="link-pill"><span class="tri"></span>HTTP :8080 → 301 HTTPS :8443 · TLS 1.2 / 1.3</span>
+      </div>
+
+      <article class="layer layer-edge">
+        <div class="layer-id">
+          <span class="zone-tag">EDGE · WAF</span>
+          <h3>nginx + ModSecurity</h3>
+          <p>唯一发布宿主端口的容器；OWASP CRS 4.31.0 在应用之前拦截典型攻击，命中即不转发。</p>
+        </div>
+        <div class="layer-body">
+          <div class="facts">
+            <div class="fact"><span>规则集</span><b>OWASP CRS 4.31.0 · PL1</b><small>异常分阈值：入站 5 / 出站 4</small></div>
+            <div class="fact"><span>请求体上限</span><b>≤ 128 KB</b><small>超限直接 400（rule 200002）</small></div>
+            <div class="fact"><span>方法白名单</span><b>GET · HEAD · POST · OPTIONS · PUT · DELETE</b><small>其余方法 403（CRS 911100 覆写）</small></div>
+            <div class="fact"><span>真实来源 IP</span><b>覆写 X-Forwarded-For / X-Real-IP</b><small>取 TCP 源地址，防客户端伪造</small></div>
+            <div class="fact"><span>拦截结果</span><b>403 / 400</b><small>XSS、SQLi、LFI、RCE、扫描器 UA、路径穿越</small></div>
+            <div class="fact"><span>审计输出</span><b>JSON → stdout</b><small>RelevantOnly，仅记录命中请求；<code>server_tokens off</code></small></div>
+          </div>
+        </div>
+      </article>
+
+      <div class="layer-link" aria-hidden="true">
+        <span class="link-pill"><span class="tri"></span>内网代理 · backend 网络（internal: true，无宿主端口）</span>
+      </div>
+
+      <article class="layer layer-app">
+        <div class="layer-id">
+          <span class="zone-tag">APP · INTERNAL</span>
+          <h3>Spring Boot 4.2.1</h3>
+          <p>Java 25 · Spring Framework 7.1.1 · Spring Security 7.2.1 · Thymeleaf 3.1.7 · Jackson 3.1.9。</p>
+        </div>
+        <div class="layer-body">
+          <div class="pipeline" aria-label="过滤与处理顺序">
+            <span class="p-node">Security Headers</span><span class="p-arrow" aria-hidden="true"></span>
+            <span class="p-node">CSRF</span><span class="p-arrow" aria-hidden="true"></span>
+            <span class="p-node">RateLimitFilter</span><span class="p-arrow" aria-hidden="true"></span>
+            <span class="p-node">Auth / ROLE_ADMIN</span><span class="p-arrow" aria-hidden="true"></span>
+            <span class="p-node">Controller</span><span class="p-arrow" aria-hidden="true"></span>
+            <span class="p-node">Service</span><span class="p-arrow" aria-hidden="true"></span>
+            <span class="p-node">JDBC</span>
+          </div>
+          <div class="facts">
+            <div class="fact"><span>安全响应头</span><b>CSP + HSTS + XFO DENY</b><small><code>script-src 'self'; style-src 'self'</code>，页面无内联脚本/样式</small></div>
+            <div class="fact"><span>会话与 Cookie</span><b>JSESSIONID</b><small>HttpOnly · SameSite=Lax · Secure（prod）；30 分钟超时</small></div>
+            <div class="fact"><span>API 守卫</span><b>ApiRequestGuardFilter</b><small><code>/api/*</code> 仅 JSON（否则 415），≤ 256 KB（否则 413）</small></div>
+          </div>
+        </div>
+      </article>
+
+      <div class="layer-link" aria-hidden="true">
+        <span class="link-pill"><span class="tri"></span>JDBC · HikariCP 连接池 10</span>
+      </div>
+
+      <article class="layer layer-data">
+        <div class="layer-id">
+          <span class="zone-tag">DATA</span>
+          <h3>H2 文件卷 / PostgreSQL</h3>
+          <p>默认 H2 2.5.252 文件库 <code>./data/portal</code>（容器内 <code>/app/data/portal</code>）；<code>PORTAL_DB_URL</code> 可切换 PostgreSQL 15（驱动 42.7.15）。</p>
+        </div>
+        <div class="layer-body">
+          <div class="db-grid">
+            <div class="db"><code>admin_user</code><small>管理员账号（仅存 BCrypt 哈希）</small></div>
+            <div class="db"><code>form_def</code><small>表单定义（slug、status、schema_json、version）</small></div>
+            <div class="db"><code>form_submission</code><small>提交答案（reference、data_json、ip_hash）</small></div>
+            <div class="db"><code>audit_log</code><small>12 类安全与业务动作流水</small></div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="notes">
+      <div class="note">
+        <b>访问控制</b>
+        <code>anyRequest().denyAll()</code>：仅 <code>/</code>、<code>/f/**</code>、<code>/error</code>、<code>/admin/login</code> 与静态资源公开；<code>/admin/**</code>、<code>/api/admin/**</code> 需 <code>ROLE_ADMIN</code>。
+      </div>
+      <div class="note">
+        <b>信任链</b>
+        <code>forward-headers-strategy: framework</code> 仅在 app 只能经 WAF 进入时可信；WAF 以 <code>SET_REAL_IP_FROM=127.0.0.1</code> 覆写来源头，应用随后再取 IP 做哈希与限流。
+      </div>
+      <div class="note">
+        <b>纵深防御</b>
+        WAF 负责 OWASP 攻击模式拦截；应用层独立执行 CSRF、限流、反自动化、字段校验与输出转义，不依赖任何单层。
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 PUBLIC FLOW ================= -->
+  <section id="public-flow" class="section" aria-labelledby="public-flow-title">
+    <header class="sec-head">
+      <div>
+        <p class="kicker">02 · PUBLIC SUBMISSION</p>
+        <h2 id="public-flow-title">公开访客提交工作流</h2>
+      </div>
+      <p class="sec-desc">GET 渲染 → POST 逐层校验 → 事务入库 → 303 成功页；任一拦截点都给出明确状态码且不落库。</p>
+    </header>
+
+    <ol class="flow">
+
+      <li class="step">
+        <div class="step-rail"><span class="step-num">1</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method">GET</span>
+            <span class="path">/ → /f/{slug}</span>
+            <h3>渲染公开表单</h3>
+            <span class="actor actor-public">公开访客</span>
+          </div>
+          <p>门户 <code>/</code> 只列出 <code>PUBLISHED</code> 表单；<code>/f/{slug}</code> 按服务端 schema 动态渲染 10 种字段，同时写入三个隐藏字段：CSRF token、蜜罐 <code>_hp</code>、绑定 <code>formId</code> 的无状态 HMAC 令牌 <code>_ft</code>（<code>timestamp.nonce.signature</code>）。表单内容不翻译，仅站点界面按 <code>lang</code> 切换。</p>
+          <div class="outcomes">
+            <div class="outcome ok"><span class="outcome-tag">200</span><span><code>PUBLISHED</code> 表单页：隐藏 <code>_csrf</code> / <code>_hp</code> / <code>_ft</code>，令牌有效窗口 1.5s – 12h。</span></div>
+            <div class="outcome block"><span class="outcome-tag">404</span><span><code>DRAFT</code> 或 slug 不存在 → 统一 404 错误页，不泄露草稿内容。</span></div>
+            <div class="outcome warn"><span class="outcome-tag">200</span><span><code>CLOSED</code> → 已关闭提示页（停止收集；后续 POST 返回 409）。</span></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="step-rail"><span class="step-num">2</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method post">POST</span>
+            <span class="path">/f/{slug}</span>
+            <h3>WAF 边界：ModSecurity + CRS</h3>
+            <span class="actor actor-waf">WAF</span>
+          </div>
+          <p>请求先到 nginx/ModSecurity：TLS 终止、CRS 入站异常分判定、方法白名单、128 KB 请求体限制。命中即中断并写 JSON 审计日志（stdout），请求不会转发到应用。</p>
+          <div class="outcomes">
+            <div class="outcome block"><span class="outcome-tag">403</span><span>命中 XSS / SQLi / LFI / RCE / 扫描器 UA 等规则（如 <code>941100</code>、<code>941110</code>、<code>942100</code>、<code>949110</code>）。</span></div>
+            <div class="outcome block"><span class="outcome-tag">400</span><span>请求体超过 128 KB（rule <code>200002</code>）或非法路径/编码。</span></div>
+            <div class="outcome ok"><span class="outcome-tag">PASS</span><span>通过 → 代理到 app 容器（<code>backend</code> 内网），附带覆写后的真实客户端 IP 头。</span></div>
+          </div>
+          <div class="chips">
+            <code>TLS 1.2 / 1.3</code><code>CRS PL1</code><code>入站 5 / 出站 4</code><code>RelevantOnly JSON 审计</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="step-rail"><span class="step-num">3</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method post">POST</span>
+            <span class="path">/f/{slug}</span>
+            <h3>安全响应头 + CSRF + 限流</h3>
+            <span class="actor actor-public">应用过滤链</span>
+          </div>
+          <p>Spring Security 过滤器链依次完成：安全响应头、CSRF 校验（表单隐藏 <code>_csrf</code> 掩码参数 / API <code>X-XSRF-TOKEN</code>），随后 <code>RateLimitFilter</code> 按 <code>IP + slug</code> 做滑动窗口计数：<strong>5 次 / 1 分钟</strong>。</p>
+          <div class="outcomes">
+            <div class="outcome warn"><span class="outcome-tag">429</span><span>超过提交限流 → <code>429 Too Many Requests</code> + <code>Retry-After</code>，本地化提示页（可切换 zh / en / ja）。</span></div>
+            <div class="outcome block"><span class="outcome-tag">403</span><span>CSRF token 缺失或不匹配 → 拒绝。</span></div>
+            <div class="outcome ok"><span class="outcome-tag">PASS</span><span>通过 → 进入 <code>PublicFormController</code>。</span></div>
+          </div>
+          <div class="chips">
+            <code>CSP</code><code>HSTS（prod）</code><code>X-Frame-Options: DENY</code><code>nosniff</code><code>Referrer-Policy: no-referrer</code><code>Permissions-Policy</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="step-rail"><span class="step-num">4</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method post">POST</span>
+            <span class="path">/f/{slug}</span>
+            <h3>表单状态与反自动化检查</h3>
+            <span class="actor actor-public">PublicFormController</span>
+          </div>
+          <p>先确认表单状态，再查蜜罐 <code>_hp</code> 是否非空，最后用 HMAC 常量时间比对与时间窗校验 <code>_ft</code>（绑定 <code>formId</code> 与用途 <code>form-token</code>）。</p>
+          <div class="outcomes">
+            <div class="outcome block"><span class="outcome-tag">409</span><span>表单已 <code>CLOSED</code> → 返回已关闭页，不再接收提交。</span></div>
+            <div class="outcome warn"><span class="outcome-tag">303</span><span>蜜罐 <code>_hp</code> 非空 → 伪装成功，重定向到带随机 <code>ref</code> 的成功页；<strong>不入库</strong>，仅记日志。</span></div>
+            <div class="outcome block"><span class="outcome-tag">400</span><span><code>_ft</code> 无效 / 被篡改 / 超过 12h → 重新签发新令牌并提示。</span></div>
+            <div class="outcome warn"><span class="outcome-tag">422</span><span>提交过快（age &lt; 1.5s，<code>TOO_FAST</code>）→ 重渲染并提示。</span></div>
+            <div class="outcome ok"><span class="outcome-tag">PASS</span><span>令牌有效（1.5s ≤ age ≤ 12h）→ 进入字段校验。</span></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="step-rail"><span class="step-num">5</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method post">POST</span>
+            <span class="path">/f/{slug}</span>
+            <h3>服务端字段校验</h3>
+            <span class="actor actor-public">SubmissionValidator</span>
+          </div>
+          <p>按 schema 校验全部字段：必填、类型、长度、正则、数值/日期范围、选项集合、同意勾选，并规范化取值。字段类型共 10 种：<code>TEXT</code> <code>TEXTAREA</code> <code>EMAIL</code> <code>PHONE</code> <code>NUMBER</code> <code>DATE</code> <code>SELECT</code> <code>RADIO</code> <code>CHECKBOX</code> <code>CONSENT</code>。</p>
+          <div class="outcomes">
+            <div class="outcome block"><span class="outcome-tag">422</span><span>校验失败 → 回显已填内容 + 字段级错误 + 顶部汇总提示，不写库。</span></div>
+            <div class="outcome ok"><span class="outcome-tag">PASS</span><span>全部通过 → 进入事务入库。</span></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step is-good">
+        <div class="step-rail"><span class="step-num">6</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method post">POST</span>
+            <span class="path">/f/{slug}</span>
+            <h3>事务入库 + 审计</h3>
+            <span class="actor actor-public">SubmissionService</span>
+          </div>
+          <p><code>SubmissionService.submit</code> 在单个 <code>@Transactional</code> 内写入 <code>form_submission</code> 并记录 <code>SUBMISSION_RECEIVED</code> 审计。参考编号为随机 10 位 <code>[0-9A-Z]{10}</code>（冲突重试至多 10 次）；<code>ip_hash</code> 为带域分离盐的 HMAC-SHA256（原始 IP 不落库、不写日志）；UA 清洗控制字符并截断至 255 字符；同时保存当时的 <code>form_version</code> 与 <code>data_json</code> 快照。</p>
+          <div class="chips">
+            <code>reference UNIQUE</code><code>form_version 快照</code><code>ip_hash = HMAC-SHA256</code><code>audit_log</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div class="step-rail"><span class="step-num">7</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method">303 → GET</span>
+            <span class="path">/f/{slug}/done?ref=…</span>
+            <h3>成功页（PRG 模式）</h3>
+            <span class="actor actor-public">公开访客</span>
+          </div>
+          <p>提交成功后 <code>303 See Other</code> 重定向到成功页，展示参考编号与表单自定义的成功文案；切换语言时保留 <code>?ref=</code>。成功页只接受 <code>^[0-9A-Z]{10}$</code> 的参考编号格式。</p>
+          <div class="outcomes">
+            <div class="outcome ok"><span class="outcome-tag">303</span><span>写入成功 → 重定向 <code>/f/{slug}/done?ref=REF</code>，刷新不会重复提交。</span></div>
+          </div>
+        </div>
+      </li>
+
+    </ol>
+  </section>
+
+  <!-- ================= 03 ADMIN FLOW ================= -->
+  <section id="admin-flow" class="section" aria-labelledby="admin-flow-title">
+    <header class="sec-head">
+      <div>
+        <p class="kicker">03 · ADMIN</p>
+        <h2 id="admin-flow-title">管理后台工作流</h2>
+      </div>
+      <p class="sec-desc">登录与会话 → 仪表盘 → 可视化构建器（JSON API）→ 生命周期操作 → 提交数据 / CSV 导出 / 审计。</p>
+    </header>
+
+    <ol class="flow is-admin">
+
+      <li class="step is-admin">
+        <div class="step-rail"><span class="step-num">1</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method post">GET / POST</span>
+            <span class="path">/admin/login</span>
+            <h3>登录、锁定与会话</h3>
+            <span class="actor actor-admin">管理员</span>
+          </div>
+          <p>登录页携带隐藏 <code>_csrf</code>；提交依次经 WAF → CSRF → <code>RateLimitFilter</code>（<strong>15 次 / 5 分钟 / IP</strong>）→ Spring Security 表单认证（BCrypt）。<code>LoginThrottleService</code> 按用户名计数：连续 <strong>5 次</strong>失败锁定 <strong>10 分钟</strong>，成功后清零。退出为 <code>POST /admin/logout</code>：失效会话、删除 <code>JSESSIONID</code>、审计 <code>LOGOUT</code>。</p>
+          <div class="outcomes">
+            <div class="outcome ok"><span class="outcome-tag">303</span><span>认证成功 → <code>/admin</code>，签发 <code>JSESSIONID</code>（<code>HttpOnly; SameSite=Lax; Secure</code> prod）；审计 <code>LOGIN_SUCCESS</code>。</span></div>
+            <div class="outcome block"><span class="outcome-tag">FAIL</span><span>凭证错误 → <code>/admin/login?error</code>，累计失败次数并审计 <code>LOGIN_FAILED</code>；达到阈值 → 锁定 10 分钟，审计 <code>LOGIN_BLOCKED</code>。</span></div>
+            <div class="outcome warn"><span class="outcome-tag">429</span><span>超过登录限流 → <code>429</code> + <code>Retry-After</code>。</span></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step is-admin">
+        <div class="step-rail"><span class="step-num">2</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method">GET</span>
+            <span class="path">/admin</span>
+            <h3>仪表盘与导航</h3>
+            <span class="actor actor-admin">ROLE_ADMIN</span>
+          </div>
+          <p>展示表单总数与状态分布、提交总数、近 7 天提交、最近提交与最近操作，以及表单概览；导航至 <code>/admin/forms</code>（表单列表）、<code>/admin/audit</code>（审计日志）与公开门户。除公开路径外，未登录访问 <code>/admin/**</code> 会重定向登录页，<code>/api/admin/**</code> 返回 401。</p>
+          <div class="chips">
+            <code>anyRequest().denyAll()</code><code>/admin/** 需 ROLE_ADMIN</code><code>/api/admin/** 需 ROLE_ADMIN</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step is-admin">
+        <div class="step-rail"><span class="step-num">3</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method post">POST / PUT</span>
+            <span class="path">/api/admin/forms · /api/admin/forms/{id}</span>
+            <h3>可视化构建器（JSON API）</h3>
+            <span class="actor actor-admin">builder.js → API</span>
+          </div>
+          <p>页面 <code>/admin/forms/new</code> 与 <code>/admin/forms/{id}/edit</code> 由 <code>builder.js</code> 编辑标题、slug、描述、成功文案与字段（增删改、排序、必填、占位符、帮助文字、约束、选项）。保存时以 JSON + <code>X-XSRF-TOKEN</code> 调用 <code>/api/admin/forms</code>：先经 <code>ApiRequestGuardFilter</code>（带请求体且非 <code>application/json</code> → 415；超过 256 KB → 413，流式计数防绕过），再由 <code>FormSchemaValidator</code> 校验并写入 <code>form_def</code>。</p>
+          <div class="outcomes">
+            <div class="outcome ok"><span class="outcome-tag">201</span><span>创建 → <code>DRAFT</code>（<code>version = 1</code>），自动生成/校验 slug（保留字与冲突加后缀），审计 <code>FORM_CREATED</code>。</span></div>
+            <div class="outcome ok"><span class="outcome-tag">200</span><span>更新 → <code>version + 1</code>，审计 <code>FORM_UPDATED</code>；slug 仅 <code>DRAFT</code> 可改，已发布后修改返回 400（<code>slugLocked</code>）。</span></div>
+            <div class="outcome block"><span class="outcome-tag">4xx</span><span>schema 非法 / slug 冲突 → <code>400 / 409</code> JSON 错误；非 JSON → <code>415</code>；超 256 KB → <code>413</code>。</span></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step is-admin">
+        <div class="step-rail"><span class="step-num">4</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method post">POST / DELETE</span>
+            <span class="path">/api/admin/forms/{id}/publish|close|reopen · /{id}</span>
+            <h3>生命周期操作</h3>
+            <span class="actor actor-admin">ROLE_ADMIN</span>
+          </div>
+          <p>发布、关闭、重开与删除均通过 API 完成并写入审计；每次状态流转 <code>version + 1</code>。删除只允许 <code>DRAFT</code> 且没有任何提交记录的表单。</p>
+          <div class="outcomes">
+            <div class="outcome ok"><span class="outcome-tag">200</span><span><code>publish</code>：DRAFT → PUBLISHED；<code>close</code>：PUBLISHED → CLOSED；<code>reopen</code>：CLOSED → PUBLISHED。</span></div>
+            <div class="outcome ok"><span class="outcome-tag">204</span><span><code>DELETE /{id}</code>：仅 DRAFT 且 0 提交 → 删除成功（<code>FORM_DELETED</code>）。</span></div>
+            <div class="outcome block"><span class="outcome-tag">409</span><span>状态不允许（重复发布、非草稿删除、已有提交数据）→ 冲突错误。</span></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step is-admin">
+        <div class="step-rail"><span class="step-num">5</span></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="method">GET</span>
+            <span class="path">/admin/forms/{id}/submissions · /admin/submissions/{id} · /export.csv · /admin/audit</span>
+            <h3>数据查看、CSV 导出与审计</h3>
+            <span class="actor actor-admin">ROLE_ADMIN</span>
+          </div>
+          <p>提交列表每页 20 条；详情展示全部回答、表单版本与时间，来源 IP 只显示 HMAC 哈希前 12 位（库中不存在原始 IP）。CSV 导出：UTF-8 BOM <code>EF BB BF</code>、<code>Content-Disposition: attachment</code>、对以 <code>= + - @</code> 开头的单元格前置 <code>'</code> 中和公式注入，并写入 <code>SUBMISSIONS_EXPORTED</code> 审计（含导出行数）。</p>
+          <div class="outcomes">
+            <div class="outcome ok"><span class="outcome-tag">200</span><span>CSV 文件名 <code>submissions-{slug}-{yyyyMMdd}.csv</code>；审计页分页展示 12 类动作流水。</span></div>
+          </div>
+          <div class="chips">
+            <code>20 条/页</code><code>UTF-8 BOM</code><code>公式中和</code><code>SUBMISSIONS_EXPORTED</code>
+          </div>
+        </div>
+      </li>
+
+    </ol>
+  </section>
+
+  <!-- ================= 04 LIFECYCLE ================= -->
+  <section id="lifecycle" class="section" aria-labelledby="lifecycle-title">
+    <header class="sec-head">
+      <div>
+        <p class="kicker">04 · LIFECYCLE</p>
+        <h2 id="lifecycle-title">表单状态机与公开可见性</h2>
+      </div>
+      <p class="sec-desc">每次保存、发布、关闭、重开都会使 <code>version + 1</code> 并写审计；提交记录快照当时的 <code>form_version</code> 与 <code>data_json</code>。</p>
+    </header>
+
+    <div class="fsm" role="group" aria-label="表单状态机：草稿经 publish 变为已发布，已发布经 close 变为已关闭，已关闭可 reopen 回到已发布">
+
+      <article class="state draft">
+        <div class="state-top"><span class="state-badge">DRAFT</span><h3>草稿</h3></div>
+        <ul>
+          <li>仅后台可见：门户不列出，<code>/f/{slug}</code> → <b>404</b></li>
+          <li>可改内容与 <code>slug</code>；<code>version</code> 从 1 起，每次保存 +1</li>
+          <li>可删除：仅当 0 条提交（否则 <b>409</b>）</li>
+        </ul>
+        <div class="exit">离开：<code>publish</code> → PUBLISHED ｜ <code>DELETE /{id}</code> → 已删除（<code>FORM_DELETED</code>）</div>
+      </article>
+
+      <div class="fsm-conn" aria-hidden="true">
+        <div class="edge">
+          <span class="edge-label">publish</span>
+          <span class="edge-arrow"><span class="bar"></span><span class="tri"></span></span>
+        </div>
+      </div>
+
+      <article class="state published">
+        <div class="state-top"><span class="state-badge">PUBLISHED</span><h3>已发布</h3></div>
+        <ul>
+          <li>门户 <code>/</code> 列出；<code>/f/{slug}</code> 可填写并提交</li>
+          <li><code>slug</code> 锁定，发布后不可再改</li>
+          <li>可继续编辑内容；保存 / 关闭 / 重开均使 <code>version + 1</code></li>
+        </ul>
+        <div class="exit">进入：<code>publish</code>（DRAFT）或 <code>reopen</code>（CLOSED）｜ 离开：<code>close</code> → CLOSED</div>
+      </article>
+
+      <div class="fsm-conn" aria-hidden="true">
+        <div class="edge">
+          <span class="edge-label">close</span>
+          <span class="edge-arrow"><span class="bar"></span><span class="tri"></span></span>
+        </div>
+        <div class="edge">
+          <span class="edge-label">reopen</span>
+          <span class="edge-arrow left"><span class="tri"></span><span class="bar"></span></span>
+        </div>
+      </div>
+
+      <article class="state closed">
+        <div class="state-top"><span class="state-badge">CLOSED</span><h3>已关闭</h3></div>
+        <ul>
+          <li>门户不再列出；<code>GET /f/{slug}</code> 显示已关闭页</li>
+          <li>停止收集：<code>POST /f/{slug}</code> → <b>409</b></li>
+          <li>记录 <code>closed_at</code>；<code>slug</code> 保持锁定</li>
+        </ul>
+        <div class="exit">进入：<code>close</code>（PUBLISHED）｜ 离开：<code>reopen</code> 清空 <code>closed_at</code> → PUBLISHED</div>
+      </article>
+
+    </div>
+
+    <div class="fsm-notes">
+      <div><code>publish</code>：DRAFT → PUBLISHED · <code>version + 1</code> · <code>published_at = now</code> · 审计 <code>FORM_PUBLISHED</code></div>
+      <div><code>close</code>：PUBLISHED → CLOSED · <code>version + 1</code> · <code>closed_at = now</code> · 审计 <code>FORM_CLOSED</code></div>
+      <div><code>reopen</code>：CLOSED → PUBLISHED · <code>version + 1</code> · 清空 <code>closed_at</code> · 审计 <code>FORM_REOPENED</code></div>
+      <div>更新 / 删除：保存任意状态 <code>version + 1</code>（<code>FORM_UPDATED</code>）；删除仅 DRAFT 且 0 提交（<code>FORM_DELETED</code>）</div>
+    </div>
+  </section>
+
+  <!-- ================= 05 GUARDS ================= -->
+  <section id="guards" class="section" aria-labelledby="guards-title">
+    <header class="sec-head">
+      <div>
+        <p class="kicker">05 · DEFENSE IN DEPTH</p>
+        <h2 id="guards-title">安全纵深与信任边界</h2>
+      </div>
+      <p class="sec-desc">WAF → 安全过滤器链 → 反自动化 → 校验/转义 → 隐私与审计；任一层拒绝都不会触达数据层。</p>
+    </header>
+
+    <div class="guard-grid">
+
+      <article class="guard">
+        <div class="guard-head"><span class="guard-badge">WAF</span><h3>边缘拦截（OWASP CRS）</h3></div>
+        <p>CRS 4.31.0 PL1，异常分入站 5 / 出站 4；XSS、SQLi、LFI、RCE、扫描器 UA、路径穿越 → <code>403</code>；请求体 &gt; 128 KB → <code>400</code>；放行方法白名单含 <code>PUT</code>/<code>DELETE</code> 以支持管理 API；JSON 审计写 stdout。</p>
+      </article>
+
+      <article class="guard">
+        <div class="guard-head"><span class="guard-badge">HEADERS</span><h3>响应头与会话</h3></div>
+        <p>CSP <code>script-src 'self'; style-src 'self'</code>（无内联脚本/样式）、HSTS（prod：1 年 + includeSubDomains + preload）、<code>X-Frame-Options: DENY</code>、<code>X-Content-Type-Options: nosniff</code>、<code>Referrer-Policy: no-referrer</code>、<code>Permissions-Policy</code>；<code>JSESSIONID</code> 为 <code>HttpOnly; SameSite=Lax; Secure</code>（prod）。</p>
+      </article>
+
+      <article class="guard">
+        <div class="guard-head"><span class="guard-badge">CSRF</span><h3>CSRF 与 Cookie 策略</h3></div>
+        <p>Spring Security 7 <code>csrf.spa()</code> + <code>CookieCsrfTokenRepository</code>：<code>XSRF-TOKEN</code> Cookie（<code>Secure; SameSite=Lax</code>，可被 JS 读取）；表单用隐藏 <code>_csrf</code> 掩码参数，后台 API 用 <code>X-XSRF-TOKEN</code> 请求头。</p>
+      </article>
+
+      <article class="guard">
+        <div class="guard-head"><span class="guard-badge">API</span><h3>API 请求守卫</h3></div>
+        <p><code>/api/*</code> 在进入控制器前由 <code>ApiRequestGuardFilter</code> 检查：带请求体且非 <code>application/json</code> → <code>415</code>；超过 256 KB → <code>413</code>（覆盖 <code>Content-Length</code> 与分块流式计数）；错误统一 JSON 响应。</p>
+      </article>
+
+      <article class="guard">
+        <div class="guard-head"><span class="guard-badge">RATE</span><h3>限流与登录锁定</h3></div>
+        <p>公开提交 <strong>5 次 / 1 分钟 /（IP + slug）</strong>；管理员登录 <strong>15 次 / 5 分钟 / IP</strong>（内存滑动窗口，最多 50,000 键）；连续 <strong>5 次</strong>登录失败按用户名锁定 <strong>10 分钟</strong>；超限返回 <code>429</code> + <code>Retry-After</code>。</p>
+      </article>
+
+      <article class="guard">
+        <div class="guard-head"><span class="guard-badge">BOT</span><h3>反自动化</h3></div>
+        <p>蜜罐字段 <code>_hp</code> 有值 → 伪装成功（303）但<strong>不入库</strong>；无状态 HMAC 令牌 <code>_ft</code> = <code>timestamp.nonce.signature</code>，绑定 <code>formId</code>，签名常量时间比较，有效窗口 <strong>1.5s – 12h</strong>（<code>INVALID</code> / <code>EXPIRED</code> → 400，<code>TOO_FAST</code> → 422）。</p>
+      </article>
+
+      <article class="guard">
+        <div class="guard-head"><span class="guard-badge">VALIDATE</span><h3>校验、转义与导出</h3></div>
+        <p>10 种字段类型全部服务端二次校验；Thymeleaf 自动转义输出（无 <code>th:utext</code>）；CSV 导出带 UTF-8 BOM 并对 <code>= + - @</code>、TAB、CR 开头的单元格前置 <code>'</code> 中和公式注入；<code>nosniff</code> 防止内容嗅探。</p>
+      </article>
+
+      <article class="guard">
+        <div class="guard-head"><span class="guard-badge">PRIVACY</span><h3>隐私与审计</h3></div>
+        <p>原始 IP 不落库、不写日志，仅存 HMAC-SHA256 哈希（域分离盐），后台只显示前 12 位；UA 清洗并截断 255 字符；<strong>12 类</strong>审计动作覆盖登录/锁定/登出、表单生命周期、提交接收与导出，只追加写入 <code>audit_log</code>。</p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ================= 06 DATA ================= -->
+  <section id="data" class="section" aria-labelledby="data-title">
+    <header class="sec-head">
+      <div>
+        <p class="kicker">06 · DATA MODEL</p>
+        <h2 id="data-title">数据模型与写入点</h2>
+      </div>
+      <p class="sec-desc"><code>schema.sql</code> 共 4 张表；唯一外键为 <code>form_submission.form_id → form_def.id</code>。</p>
+    </header>
+
+    <div class="relation">
+      <span class="tbl-name">form_def</span>
+      <span class="rel-arrow">1 ──&lt; N</span>
+      <span class="tbl-name">form_submission</span>
+      <span class="rel-note">唯一外键 <code>form_id → form_def.id</code>；<code>admin_user</code> 与 <code>audit_log</code> 无外键。</span>
+    </div>
+
+    <div class="data-grid">
+
+      <article class="tbl-card">
+        <span class="tbl-name">admin_user</span>
+        <div class="cols">
+          <span class="col pk">id</span>
+          <span class="col">username · UNIQUE</span>
+          <span class="col">password_hash</span>
+          <span class="col">display_name</span>
+          <span class="col">enabled</span>
+          <span class="col">created_at</span>
+        </div>
+        <p class="tbl-note">启动时由环境变量初始化（默认 <code>admin</code>）；密码只保存 BCrypt 哈希，任何位置不回显明文。</p>
+      </article>
+
+      <article class="tbl-card">
+        <span class="tbl-name">form_def</span>
+        <div class="cols">
+          <span class="col pk">id</span>
+          <span class="col">slug · UNIQUE</span>
+          <span class="col">title</span>
+          <span class="col">description</span>
+          <span class="col">status</span>
+          <span class="col">schema_json</span>
+          <span class="col">settings_json</span>
+          <span class="col">version</span>
+          <span class="col">created_by</span>
+          <span class="col">created_at</span>
+          <span class="col">updated_at</span>
+          <span class="col">published_at</span>
+          <span class="col">closed_at</span>
+        </div>
+        <p class="tbl-note"><code>status</code> ∈ <code>DRAFT</code> / <code>PUBLISHED</code> / <code>CLOSED</code>；<code>schema_json</code> 保存字段定义，<code>settings_json</code> 保存提交按钮与成功文案；每次变更 <code>version + 1</code>。</p>
+      </article>
+
+      <article class="tbl-card">
+        <span class="tbl-name">form_submission</span>
+        <div class="cols">
+          <span class="col pk">id</span>
+          <span class="col">reference · UNIQUE</span>
+          <span class="col fk">form_id · FK</span>
+          <span class="col">form_version</span>
+          <span class="col">data_json</span>
+          <span class="col">submitted_at</span>
+          <span class="col">ip_hash</span>
+          <span class="col">user_agent</span>
+        </div>
+        <p class="tbl-note">保存提交时的 <code>form_version</code> 与 <code>data_json</code> 快照，后续编辑表单不影响历史答案；<code>ip_hash</code> 为 HMAC-SHA256，不存原始 IP；<code>user_agent</code> 清洗并截断至 255。</p>
+      </article>
+
+      <article class="tbl-card">
+        <span class="tbl-name">audit_log</span>
+        <div class="cols">
+          <span class="col pk">id</span>
+          <span class="col">actor</span>
+          <span class="col">action</span>
+          <span class="col">target_type</span>
+          <span class="col">target_id</span>
+          <span class="col">detail</span>
+          <span class="col">ip_hash</span>
+          <span class="col">created_at</span>
+        </div>
+        <p class="tbl-note">只追加，不提供修改/删除入口；后台 <code>/admin/audit</code> 分页查看。动作集合：<code>LOGIN_SUCCESS</code> <code>LOGIN_FAILED</code> <code>LOGIN_BLOCKED</code> <code>LOGOUT</code> <code>FORM_CREATED</code> <code>FORM_UPDATED</code> <code>FORM_PUBLISHED</code> <code>FORM_CLOSED</code> <code>FORM_REOPENED</code> <code>FORM_DELETED</code> <code>SUBMISSION_RECEIVED</code> <code>SUBMISSIONS_EXPORTED</code>。</p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ================= 07 PARAMS ================= -->
+  <section id="params" class="section" aria-labelledby="params-title">
+    <header class="sec-head">
+      <div>
+        <p class="kicker">07 · PARAMETERS</p>
+        <h2 id="params-title">关键参数速查</h2>
+      </div>
+      <p class="sec-desc">默认值来自 <code>application.yml</code> / <code>application-prod.yml</code> / <code>deploy/docker-compose.yml</code>。</p>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-val">10 种</div><div class="stat-label">字段类型</div><div class="stat-sub">TEXT、TEXTAREA、EMAIL、PHONE、NUMBER、DATE、SELECT、RADIO、CHECKBOX、CONSENT</div></div>
+      <div class="stat"><div class="stat-val">3 种</div><div class="stat-label">界面语言</div><div class="stat-sub">zh（默认）/ en / ja，仅界面文案；表单内容不翻译</div></div>
+      <div class="stat"><div class="stat-val">5 次 / 1 分钟</div><div class="stat-label">公开提交限流</div><div class="stat-sub">滑动窗口，键 = IP + slug；超限 429 + Retry-After</div></div>
+      <div class="stat"><div class="stat-val">15 次 / 5 分钟</div><div class="stat-label">管理员登录限流</div><div class="stat-sub">滑动窗口，键 = IP；与账号锁定独立叠加</div></div>
+      <div class="stat"><div class="stat-val">5 次 / 10 分钟</div><div class="stat-label">登录失败锁定</div><div class="stat-sub">按用户名计数，连续失败达阈值后锁定，成功即清零</div></div>
+      <div class="stat"><div class="stat-val">1.5s – 12h</div><div class="stat-label">表单令牌 <code>_ft</code> 窗口</div><div class="stat-sub">最短填写 1500 ms，最长有效期 12 小时，绑定 formId</div></div>
+      <div class="stat"><div class="stat-val">128 KB</div><div class="stat-label">WAF 请求体上限</div><div class="stat-sub">超限直接 400，不触达应用</div></div>
+      <div class="stat"><div class="stat-val">256 KB</div><div class="stat-label">API JSON 上限</div><div class="stat-sub">非 JSON 415；超限 413（含分块流式计数）</div></div>
+      <div class="stat"><div class="stat-val">64 KB</div><div class="stat-label">Tomcat 表单体上限</div><div class="stat-sub"><code>max-http-form-post-size</code> / <code>max-swallow-size</code>；参数数上限 100</div></div>
+      <div class="stat"><div class="stat-val">30 分钟</div><div class="stat-label">会话超时</div><div class="stat-sub">JSESSIONID：HttpOnly · SameSite=Lax · Secure（prod）</div></div>
+      <div class="stat"><div class="stat-val">20 条 / 页</div><div class="stat-label">提交列表分页</div><div class="stat-sub">后台提交列表与详情导览</div></div>
+      <div class="stat"><div class="stat-val">12 类</div><div class="stat-label">审计动作</div><div class="stat-sub">登录 4 类 + 表单生命周期 6 类 + 提交接收与导出 2 类</div></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Public Form Portal · 工作流图（静态自包含 HTML，无脚本、无外部资源）· 对应仓库当前实现<br>
+    部署与配置细节见 <code>README.md</code> 与 <code>deploy/docker-compose.yml</code>；测试证据见 <code>docs/evidence/REPORT.md</code>。</p>
+  </footer>
+
+</main>
+
+</body>
+</html>

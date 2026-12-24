@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{admin/fragments :: head}"></th:block>
+    <title th:text="|#{submissions.pageTitle} · ${form.title()} · #{admin.brand}|">数据 · 表单管理后台</title>
+</head>
+<body class="admin-body">
+<div th:replace="~{admin/fragments :: nav(${activeNav})}"></div>
+<main class="admin-main">
+    <header class="page-head">
+        <div>
+            <h1 th:text="${form.title()}">表单标题</h1>
+            <p class="muted">
+                <span th:text="#{submissions.collection}">数据收集</span>
+                <span th:replace="~{admin/fragments :: statusBadge(${form.status()})}"></span>
+                <span class="muted small" th:text="#{submissions.total(${total})}">共 0 条提交</span>
+            </p>
+        </div>
+        <div class="actions">
+            <a class="btn ghost" th:href="@{/admin/forms}" th:text="#{submissions.backToList}">返回列表</a>
+            <a class="btn ghost" th:href="@{/admin/forms/{id}/edit(id=${form.id()})}" th:text="#{submissions.editForm}">编辑表单</a>
+            <a class="btn primary" th:href="@{/admin/forms/{id}/export.csv(id=${form.id()})}"
+               th:classappend="${total == 0} ? ' disabled' : ''" th:text="#{submissions.exportCsv}">导出 CSV</a>
+        </div>
+    </header>
+
+    <section class="panel">
+        <div class="table-wrap" th:if="${!rows.isEmpty()}">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th th:text="#{submissions.col.reference}">参考编号</th>
+                    <th th:text="#{submissions.col.submittedAt}">提交时间</th>
+                    <th th:text="#{submissions.col.summary}">内容摘要</th>
+                    <th class="col-actions" th:text="#{submissions.col.actions}">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${rows}">
+                    <td><code th:text="${row.reference()}">REF</code></td>
+                    <td class="nowrap" th:text="${row.submittedAt()}">时间</td>
+                    <td th:text="${row.preview()}">摘要</td>
+                    <td class="col-actions">
+                        <a class="btn ghost sm" th:href="@{/admin/submissions/{id}(id=${row.id()})}" th:text="#{submissions.viewDetail}">查看详情</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" th:if="${rows.isEmpty()}">
+            <h2 th:text="#{submissions.emptyTitle}">暂无提交</h2>
+            <p class="muted" th:if="${form.status().name() == 'PUBLISHED'}" th:text="#{submissions.emptyPublished}">把公开链接分享出去，收到的数据会显示在这里。</p>
+            <p class="muted" th:if="${form.status().name() != 'PUBLISHED'}" th:text="#{submissions.emptyNotPublished}">表单尚未发布，发布后才能收集数据。</p>
+        </div>
+
+        <nav class="pagination" th:if="${totalPages > 1}" th:aria-label="#{submissions.pagination}">
+            <a class="btn ghost sm" th:if="${page > 1}"
+               th:href="@{/admin/forms/{id}/submissions(id=${form.id()},page=${page - 1})}" th:text="#{submissions.prev}">上一页</a>
+            <span class="btn ghost sm disabled" th:if="${page <= 1}" th:text="#{submissions.prev}">上一页</span>
+            <span class="muted small" th:text="#{submissions.pageInfo(${page}, ${totalPages})}">第 1 / 1 页</span>
+            <a class="btn ghost sm" th:if="${page < totalPages}"
+               th:href="@{/admin/forms/{id}/submissions(id=${form.id()},page=${page + 1})}" th:text="#{submissions.next}">下一页</a>
+            <span class="btn ghost sm disabled" th:if="${page >= totalPages}" th:text="#{submissions.next}">下一页</span>
+        </nav>
+    </section>
+</main>
+</body>
+</html>

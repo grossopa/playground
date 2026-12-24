@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{fragments :: head}"></th:block>
+    <title th:text="|#{submitted.pageTitle} · ${form.title()}|">已提交</title>
+</head>
+<body class="public-body">
+<div th:replace="~{fragments :: publicHeader(${reference != null ? '&ref=' + reference : ''})}"></div>
+<main class="container public-main narrow">
+    <article class="form-card center-card">
+        <div class="success-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="56" height="56" focusable="false">
+                <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="3"></circle>
+                <path d="M14 25l7 7 14-16" fill="none" stroke="currentColor" stroke-width="4"
+                      stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+        </div>
+        <p class="muted small" th:text="${form.title()}">表单标题</p>
+        <h1 th:text="#{submitted.heading}">提交成功</h1>
+        <p class="success-msg" th:text="${form.settings().successMessage()}">感谢您的提交！</p>
+        <div class="ref-box" th:if="${reference != null}">
+            <span class="muted small" th:text="#{submitted.reference}">参考编号</span>
+            <code th:text="${reference}">ABCDEFGHJK</code>
+        </div>
+        <p class="muted small" th:if="${reference != null}" th:text="#{submitted.saveHint}">请妥善保存参考编号，以便后续查询。</p>
+        <a class="btn ghost" th:href="@{/}" th:text="#{submitted.backToForms}">返回表单列表</a>
+    </article>
+</main>
+<div th:replace="~{fragments :: publicFooter}"></div>
+</body>
+</html>

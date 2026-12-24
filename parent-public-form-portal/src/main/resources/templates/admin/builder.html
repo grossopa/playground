@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{admin/fragments :: head}"></th:block>
+    <title th:text="|#{builder.title} · #{admin.brand}|">编辑表单 · 表单管理后台</title>
+</head>
+<body class="admin-body">
+<div th:replace="~{admin/fragments :: nav(${activeNav})}"></div>
+<main class="admin-main">
+    <div id="builder" th:attr="data-form=${builderJson},data-i18n=${i18nJson}">
+        <header class="page-head">
+            <div class="head-title">
+                <h1 id="builder-heading" th:text="#{builder.title}">编辑表单</h1>
+                <span id="builder-status" class="badge" hidden></span>
+                <span id="dirty-flag" class="badge status-draft" hidden th:text="#{builder.unsaved}">未保存</span>
+                <p class="muted" id="builder-sub" th:text="#{builder.newSub}">配置字段、保存并发布，发布后即可通过公开链接收集数据</p>
+            </div>
+            <div class="actions">
+                <a class="btn ghost" th:href="@{/admin/forms}" th:text="#{builder.backToList}">返回列表</a>
+                <a class="btn ghost" id="btn-submissions" hidden th:text="#{builder.viewData}">查看数据</a>
+                <a class="btn ghost" id="btn-public" target="_blank" rel="noopener" hidden th:text="#{builder.openPublic}">打开公开页</a>
+                <button type="button" class="btn primary" id="btn-save" th:text="#{builder.save}">保存</button>
+                <button type="button" class="btn" id="btn-publish" hidden th:text="#{builder.publish}">发布</button>
+                <button type="button" class="btn" id="btn-close" hidden th:text="#{builder.close}">停止收集</button>
+                <button type="button" class="btn" id="btn-reopen" hidden th:text="#{builder.reopen}">重新开放</button>
+            </div>
+        </header>
+
+        <div id="builder-alert" class="alert" role="alert" hidden></div>
+
+        <section class="panel">
+            <h2 th:text="#{builder.basicInfo}">基本信息</h2>
+            <div class="meta-grid">
+                <div class="field-group">
+                    <label for="meta-title"><span th:text="#{builder.formTitle}">表单标题</span> <span class="req" aria-hidden="true">*</span></label>
+                    <input id="meta-title" type="text" maxlength="150" th:placeholder="#{builder.titlePlaceholder}"
+                           placeholder="例如：活动报名表" autocomplete="off">
+                </div>
+                <div class="field-group">
+                    <label for="meta-slug" th:text="#{builder.slug}">访问路径</label>
+                    <div class="slug-input">
+                        <span class="slug-prefix">/f/</span>
+                        <input id="meta-slug" type="text" maxlength="60" th:placeholder="#{builder.slugPlaceholder}"
+                               placeholder="留空自动生成" autocomplete="off" spellcheck="false">
+                    </div>
+                    <p class="hint" id="slug-hint" th:text="#{builder.slugHint}">仅小写字母、数字、连字符；仅草稿状态可修改</p>
+                </div>
+                <div class="field-group span-2">
+                    <label for="meta-description" th:text="#{builder.description}">表单说明</label>
+                    <textarea id="meta-description" rows="2" maxlength="2000"
+                              th:placeholder="#{builder.descriptionPlaceholder}" placeholder="向填写者说明表单用途"></textarea>
+                </div>
+                <div class="field-group">
+                    <label for="meta-submit-label" th:text="#{builder.submitLabel}">提交按钮文字</label>
+                    <input id="meta-submit-label" type="text" maxlength="30"
+                           th:placeholder="#{form.defaultSubmitLabel}" placeholder="提交">
+                </div>
+                <div class="field-group">
+                    <label for="meta-success" th:text="#{builder.successMessage}">提交成功提示</label>
+                    <input id="meta-success" type="text" maxlength="500"
+                           th:placeholder="#{form.defaultSuccessMessage}" placeholder="感谢您的提交！">
+                </div>
+            </div>
+        </section>
+
+        <div class="builder-columns">
+            <section class="panel field-list-panel">
+                <div class="panel-head">
+                    <h2 th:text="#{builder.fields}">字段</h2>
+                    <span class="muted small" id="field-count" th:text="#{builder.fieldCount(0)}">0 个字段</span>
+                </div>
+                <ul id="field-list" class="field-list"></ul>
+                <p class="muted small" id="field-empty" th:text="#{builder.noFields}">还没有字段，先从下方添加一个。</p>
+                <div class="add-field">
+                    <label class="sr-only" for="new-field-type" th:text="#{builder.newFieldType}">新字段类型</label>
+                    <select id="new-field-type">
+                        <option th:each="type : ${fieldTypes}" th:value="${type.name()}"
+                                th:text="${#messages.msg('fieldType.' + type.name())}">单行文本</option>
+                    </select>
+                    <button type="button" class="btn" id="btn-add-field" th:text="#{builder.addField}">添加字段</button>
+                </div>
+            </section>
+
+            <section class="panel" id="editor-panel">
+                <h2 th:text="#{builder.fieldSettings}">字段设置</h2>
+                <p class="muted" id="editor-empty" th:text="#{builder.editorEmpty}">在左侧列表中点击一个字段进行编辑。</p>
+
+                <div id="field-form" hidden>
+                    <div class="field-row">
+                        <div class="field-group">
+                            <label for="f-label"><span th:text="#{builder.fieldLabel}">字段名称</span> <span class="req" aria-hidden="true">*</span></label>
+                            <input id="f-label" type="text" maxlength="120" autocomplete="off">
+                        </div>
+                        <div class="field-group">
+                            <label for="f-key"><span th:text="#{builder.fieldKey}">字段标识 key</span> <span class="req" aria-hidden="true">*</span></label>
+                            <input id="f-key" type="text" maxlength="40" autocomplete="off" spellcheck="false"
+                                   th:placeholder="#{builder.fieldKeyPlaceholder}" placeholder="例如：full_name">
+                            <p class="hint" th:text="#{builder.fieldKeyHint}">小写字母开头，仅小写字母、数字、下划线</p>
+                        </div>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field-group">
+                            <label for="f-type" th:text="#{builder.fieldType}">类型</label>
+                            <select id="f-type">
+                                <option th:each="type : ${fieldTypes}" th:value="${type.name()}"
+                                        th:text="${#messages.msg('fieldType.' + type.name())}">单行文本</option>
+                            </select>
+                        </div>
+                        <div class="field-group checkbox-group" id="f-required-wrap">
+                            <label class="inline-check"><input id="f-required" type="checkbox"> <span th:text="#{builder.required}">必填</span></label>
+                            <p class="hint" id="f-required-hint" th:text="#{builder.requiredHintOff}">未勾选时该字段可留空</p>
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="f-placeholder" th:text="#{builder.placeholder}">占位提示</label>
+                        <input id="f-placeholder" type="text" maxlength="120" autocomplete="off">
+                    </div>
+                    <div class="field-group">
+                        <label for="f-help" th:text="#{builder.helpText}">帮助文字</label>
+                        <input id="f-help" type="text" maxlength="300" autocomplete="off">
+                    </div>
+
+                    <div class="field-group" id="f-options-wrap" hidden>
+                        <label for="f-options" th:text="#{builder.options}">选项（每行一个，至少 2 个）</label>
+                        <textarea id="f-options" rows="4" spellcheck="false"></textarea>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field-group" id="f-minlen-wrap" hidden>
+                            <label for="f-minlength" th:text="#{builder.minLength}">最小长度</label>
+                            <input id="f-minlength" type="number" min="0" step="1">
+                        </div>
+                        <div class="field-group" id="f-maxlen-wrap" hidden>
+                            <label for="f-maxlength" th:text="#{builder.maxLength}">最大长度</label>
+                            <input id="f-maxlength" type="number" min="1" step="1">
+                        </div>
+                    </div>
+
+                    <div class="field-group" id="f-pattern-wrap" hidden>
+                        <label for="f-pattern" th:text="#{builder.pattern}">正则校验（可选）</label>
+                        <input id="f-pattern" type="text" maxlength="200" autocomplete="off" spellcheck="false"
+                               th:placeholder="#{builder.patternPlaceholder}" placeholder="例如：^[A-Z]{2}\d{4}$">
+                        <p class="hint" th:text="#{builder.patternHint}">需匹配整个字段值</p>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field-group" id="f-minvalue-wrap" hidden>
+                            <label for="f-minvalue" id="f-minvalue-label" th:text="#{builder.minValue}">最小值</label>
+                            <input id="f-minvalue" type="text" maxlength="30" autocomplete="off">
+                        </div>
+                        <div class="field-group" id="f-maxvalue-wrap" hidden>
+                            <label for="f-maxvalue" id="f-maxvalue-label" th:text="#{builder.maxValue}">最大值</label>
+                            <input id="f-maxvalue" type="text" maxlength="30" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field-group" id="f-minselected-wrap" hidden>
+                            <label for="f-minselected" th:text="#{builder.minSelected}">最少选择项数</label>
+                            <input id="f-minselected" type="number" min="0" step="1">
+                        </div>
+                        <div class="field-group" id="f-maxselected-wrap" hidden>
+                            <label for="f-maxselected" th:text="#{builder.maxSelected}">最多选择项数</label>
+                            <input id="f-maxselected" type="number" min="1" step="1">
+                        </div>
+                    </div>
+
+                    <div class="editor-actions">
+                        <button type="button" class="btn ghost sm" id="btn-move-up" th:text="#{builder.moveUp}">上移</button>
+                        <button type="button" class="btn ghost sm" id="btn-move-down" th:text="#{builder.moveDown}">下移</button>
+                        <button type="button" class="btn danger-outline sm" id="btn-delete-field" th:text="#{builder.deleteField}">删除字段</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+<script th:src="@{/js/portal.js}" defer></script>
+<script th:src="@{/js/builder.js}" defer></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="head">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+</th:block>
+
+<header class="admin-header" th:fragment="nav(active)">
+    <div class="admin-header-inner">
+        <a class="brand brand-dark" th:href="@{/admin}">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span th:text="#{admin.brand}">表单管理后台</span>
+        </a>
+        <nav class="admin-nav" th:aria-label="#{admin.navLabel}">
+            <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active' : ''"
+               th:text="#{admin.nav.dashboard}">仪表盘</a>
+            <a th:href="@{/admin/forms}" th:classappend="${active == 'forms'} ? 'active' : ''"
+               th:text="#{admin.nav.forms}">表单管理</a>
+            <a th:href="@{/admin/audit}" th:classappend="${active == 'audit'} ? 'active' : ''"
+               th:text="#{admin.nav.audit}">审计日志</a>
+        </nav>
+        <div class="admin-user">
+            <div th:replace="~{fragments :: langSwitch('')}"></div>
+            <a class="admin-link" th:href="@{/}" target="_blank" rel="noopener"
+               th:text="#{admin.nav.publicPortal}">公开门户</a>
+            <form th:action="@{/admin/logout}" method="post" class="inline-form">
+                <button type="submit" class="btn ghost-light sm" th:text="#{admin.nav.logout}">退出登录</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<th:block th:fragment="statusBadge(status)">
+    <span class="badge status-published" th:if="${status.name() == 'PUBLISHED'}"
+          th:text="#{status.published}">已发布</span>
+    <span class="badge status-draft" th:if="${status.name() == 'DRAFT'}"
+          th:text="#{status.draft}">草稿</span>
+    <span class="badge status-closed" th:if="${status.name() == 'CLOSED'}"
+          th:text="#{status.closed}">已关闭</span>
+</th:block>
+
+</body>
+</html>
