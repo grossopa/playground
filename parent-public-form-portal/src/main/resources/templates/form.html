@@ -7,7 +7,7 @@
 <body class="public-body">
 <div th:replace="~{fragments :: publicHeader('')}"></div>
 <main class="container public-main narrow">
-    <article class="form-card">
+    <article class="form-card" th:attr="data-theme=${settings.theme().cssId()}">
         <header class="form-head">
             <p class="hero-kicker">FORM</p>
             <h1 th:text="${form.title()}">表单标题</h1>
@@ -28,95 +28,8 @@
                 </label>
             </div>
 
-            <div th:each="field : ${schema.fields()}"
-                 th:with="err=${errors[field.key()]}, val=${values[field.key()]}"
-                 class="pf-field" th:classappend="${err != null} ? 'has-error' : ''">
-
-                <label class="pf-label" th:if="${field.type().name() != 'CONSENT'}" th:for="'f_' + ${field.key()}">
-                    <span th:text="${field.label()}">字段名称</span>
-                    <span class="req" th:if="${field.required()}" aria-hidden="true">*</span>
-                </label>
-                <p class="pf-help" th:if="${field.helpText() != null}" th:text="${field.helpText()}">帮助文字</p>
-
-                <th:block th:if="${field.type().name() == 'TEXT'}">
-                    <input class="pf-input" type="text" th:id="'f_' + ${field.key()}"
-                           th:name="'f_' + ${field.key()}" th:value="${val}"
-                           th:placeholder="${field.placeholder()}"
-                           th:attr="maxlength=${field.constraints().maxLength()},minlength=${field.constraints().minLength()}"
-                           th:aria-required="${field.required()}" th:aria-invalid="${err != null}">
-                </th:block>
-
-                <th:block th:if="${field.type().name() == 'TEXTAREA'}">
-                    <textarea class="pf-input" rows="5" th:id="'f_' + ${field.key()}"
-                              th:name="'f_' + ${field.key()}" th:placeholder="${field.placeholder()}"
-                              th:attr="maxlength=${field.constraints().maxLength()},minlength=${field.constraints().minLength()}"
-                              th:text="${val}" th:aria-required="${field.required()}"
-                              th:aria-invalid="${err != null}"></textarea>
-                </th:block>
-
-                <th:block th:if="${field.type().name() == 'EMAIL'}">
-                    <input class="pf-input" type="email" maxlength="254" th:id="'f_' + ${field.key()}"
-                           th:name="'f_' + ${field.key()}" th:value="${val}"
-                           th:placeholder="${field.placeholder()}" autocomplete="email"
-                           th:aria-required="${field.required()}" th:aria-invalid="${err != null}">
-                </th:block>
-
-                <th:block th:if="${field.type().name() == 'PHONE'}">
-                    <input class="pf-input" type="tel" maxlength="20" th:id="'f_' + ${field.key()}"
-                           th:name="'f_' + ${field.key()}" th:value="${val}"
-                           th:placeholder="${field.placeholder()}" autocomplete="tel"
-                           th:aria-required="${field.required()}" th:aria-invalid="${err != null}">
-                </th:block>
-
-                <th:block th:if="${field.type().name() == 'NUMBER'}">
-                    <input class="pf-input" type="text" inputmode="decimal" maxlength="30"
-                           th:id="'f_' + ${field.key()}" th:name="'f_' + ${field.key()}" th:value="${val}"
-                           th:placeholder="${field.placeholder()}" autocomplete="off"
-                           th:aria-required="${field.required()}" th:aria-invalid="${err != null}">
-                </th:block>
-
-                <th:block th:if="${field.type().name() == 'DATE'}">
-                    <input class="pf-input" type="date" th:id="'f_' + ${field.key()}"
-                           th:name="'f_' + ${field.key()}" th:value="${val}"
-                           th:attr="min=${field.constraints().minValue()},max=${field.constraints().maxValue()}"
-                           th:aria-required="${field.required()}" th:aria-invalid="${err != null}">
-                </th:block>
-
-                <th:block th:if="${field.type().name() == 'SELECT'}">
-                    <select class="pf-input" th:id="'f_' + ${field.key()}" th:name="'f_' + ${field.key()}"
-                            th:aria-required="${field.required()}" th:aria-invalid="${err != null}">
-                        <option value="" th:text="#{form.selectPlaceholder}">请选择</option>
-                        <option th:each="opt : ${field.options()}" th:value="${opt}" th:text="${opt}"
-                                th:selected="${val == opt}">选项</option>
-                    </select>
-                </th:block>
-
-                <div class="pf-options" th:if="${field.type().name() == 'RADIO'}"
-                     role="radiogroup" th:aria-label="${field.label()}">
-                    <label class="pf-option" th:each="opt : ${field.options()}">
-                        <input type="radio" th:name="'f_' + ${field.key()}" th:value="${opt}"
-                               th:checked="${val == opt}">
-                        <span th:text="${opt}">选项</span>
-                    </label>
-                </div>
-
-                <div class="pf-options" th:if="${field.type().name() == 'CHECKBOX'}"
-                     role="group" th:aria-label="${field.label()}">
-                    <label class="pf-option" th:each="opt : ${field.options()}">
-                        <input type="checkbox" th:name="'f_' + ${field.key()}" th:value="${opt}"
-                               th:checked="${val != null and #lists.contains(val, opt)}">
-                        <span th:text="${opt}">选项</span>
-                    </label>
-                </div>
-
-                <label class="pf-consent" th:if="${field.type().name() == 'CONSENT'}" th:for="'f_' + ${field.key()}">
-                    <input type="checkbox" th:id="'f_' + ${field.key()}" th:name="'f_' + ${field.key()}"
-                           value="1" th:checked="${val == '1'}" th:aria-invalid="${err != null}">
-                    <span th:text="${field.label()}">我已知悉并同意</span>
-                    <span class="req" aria-hidden="true">*</span>
-                </label>
-
-                <p class="pf-error" th:if="${err != null}" th:id="'err_' + ${field.key()}" th:text="${err}">错误信息</p>
+            <div class="pf-grid">
+                <th:block th:replace="~{form-fields :: blocks(${layout}, ${fieldMap}, ${errors}, ${values})}"></th:block>
             </div>
 
             <div class="pf-actions">

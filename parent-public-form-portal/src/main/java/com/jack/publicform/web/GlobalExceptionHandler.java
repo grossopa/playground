@@ -14,6 +14,9 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -21,7 +24,7 @@ import com.jack.publicform.form.SchemaValidationException;
 import com.jack.publicform.i18n.Messages;
 import com.jack.publicform.security.PayloadTooLargeException;
 
-@RestControllerAdvice(assignableTypes = AdminFormApiController.class)
+@RestControllerAdvice(assignableTypes = {AdminFormApiController.class, AdminUploadController.class})
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
@@ -45,6 +48,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(PayloadTooLargeException.class)
     public ResponseEntity<Map<String, Object>> handleTooLarge(PayloadTooLargeException e) {
         return body(HttpStatus.CONTENT_TOO_LARGE, messages.get("api.payloadTooLarge"), null);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleUploadTooLarge(MaxUploadSizeExceededException e) {
+        return body(HttpStatus.CONTENT_TOO_LARGE, messages.get("api.uploadTooLarge"), null);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<Map<String, Object>> handleMissingPart(MissingServletRequestPartException e) {
+        return body(HttpStatus.BAD_REQUEST, messages.get("api.uploadEmpty"), null);
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<Map<String, Object>> handleMultipart(MultipartException e) {
+        return body(HttpStatus.BAD_REQUEST, messages.get("api.malformedBody"), null);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

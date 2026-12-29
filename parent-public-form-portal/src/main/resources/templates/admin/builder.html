@@ -6,7 +6,7 @@
 </head>
 <body class="admin-body">
 <div th:replace="~{admin/fragments :: nav(${activeNav})}"></div>
-<main class="admin-main">
+<main class="admin-main admin-wide">
     <div id="builder" th:attr="data-form=${builderJson},data-i18n=${i18nJson}">
         <header class="page-head">
             <div class="head-title">
@@ -60,17 +60,34 @@
                     <input id="meta-success" type="text" maxlength="500"
                            th:placeholder="#{form.defaultSuccessMessage}" placeholder="感谢您的提交！">
                 </div>
+                <div class="field-group">
+                    <label for="meta-opens-at" th:text="#{builder.opensAt}">开放时间（可选）</label>
+                    <input id="meta-opens-at" type="datetime-local">
+                </div>
+                <div class="field-group">
+                    <label for="meta-closes-at" th:text="#{builder.closesAt}">截止时间（可选）</label>
+                    <input id="meta-closes-at" type="datetime-local">
+                </div>
+                <p class="hint span-2" th:text="#{builder.timeWindowHint(${timeZoneLabel})}">留空表示不限制；截止时间须晚于开放时间；按服务器时间计算。</p>
+                <div class="field-group">
+                    <label for="meta-theme" th:text="#{builder.theme}">表单主题</label>
+                    <select id="meta-theme">
+                        <option th:each="theme : ${themes}" th:value="${theme.name()}"
+                                th:text="${#messages.msg('theme.' + theme.name())}">品牌红（默认）</option>
+                    </select>
+                    <p class="hint" th:text="#{builder.themeHint}">仅可选择预设主题，发布后在公开表单页生效</p>
+                </div>
             </div>
         </section>
 
         <div class="builder-columns">
             <section class="panel field-list-panel">
                 <div class="panel-head">
-                    <h2 th:text="#{builder.fields}">字段</h2>
+                    <h2 th:text="#{builder.layout}">表单结构</h2>
                     <span class="muted small" id="field-count" th:text="#{builder.fieldCount(0)}">0 个字段</span>
                 </div>
-                <ul id="field-list" class="field-list"></ul>
-                <p class="muted small" id="field-empty" th:text="#{builder.noFields}">还没有字段，先从下方添加一个。</p>
+                <ul id="layout-list" class="layout-list"></ul>
+                <p class="muted small" id="layout-empty" th:text="#{builder.noFields}">还没有字段或布局元素，先从下方添加。</p>
                 <div class="add-field">
                     <label class="sr-only" for="new-field-type" th:text="#{builder.newFieldType}">新字段类型</label>
                     <select id="new-field-type">
@@ -79,11 +96,17 @@
                     </select>
                     <button type="button" class="btn" id="btn-add-field" th:text="#{builder.addField}">添加字段</button>
                 </div>
+                <div class="add-layout">
+                    <button type="button" class="btn ghost sm" id="btn-add-subheading" th:text="#{builder.addSubheading}">子标题</button>
+                    <button type="button" class="btn ghost sm" id="btn-add-divider" th:text="#{builder.addDivider}">分割线</button>
+                    <button type="button" class="btn ghost sm" id="btn-add-section" th:text="#{builder.addSection}">分组</button>
+                    <button type="button" class="btn ghost sm" id="btn-add-image" th:text="#{builder.addImage}">标题图片</button>
+                </div>
             </section>
 
             <section class="panel" id="editor-panel">
-                <h2 th:text="#{builder.fieldSettings}">字段设置</h2>
-                <p class="muted" id="editor-empty" th:text="#{builder.editorEmpty}">在左侧列表中点击一个字段进行编辑。</p>
+                <h2 th:text="#{builder.blockSettings}">字段与元素设置</h2>
+                <p class="muted" id="editor-empty" th:text="#{builder.editorEmpty}">在左侧结构列表中点击一个字段或元素进行编辑。</p>
 
                 <div id="field-form" hidden>
                     <div class="field-row">
@@ -111,6 +134,16 @@
                             <label class="inline-check"><input id="f-required" type="checkbox"> <span th:text="#{builder.required}">必填</span></label>
                             <p class="hint" id="f-required-hint" th:text="#{builder.requiredHintOff}">未勾选时该字段可留空</p>
                         </div>
+                    </div>
+
+                    <div class="field-group" id="f-width-wrap">
+                        <label for="f-width" th:text="#{builder.fieldWidth}">字段宽度</label>
+                        <select id="f-width">
+                            <option value="FULL" th:text="#{builder.widthFull}">整行</option>
+                            <option value="HALF" th:text="#{builder.widthHalf}">半行（一行 2 个）</option>
+                            <option value="THIRD" th:text="#{builder.widthThird}">三分之一行（一行 3 个）</option>
+                        </select>
+                        <p class="hint" th:text="#{builder.widthHint}">同一行按宽度自动排列多个字段，手机端自动变为单列</p>
                     </div>
 
                     <div class="field-group">
@@ -166,12 +199,94 @@
                             <input id="f-maxselected" type="number" min="1" step="1">
                         </div>
                     </div>
+                </div>
 
-                    <div class="editor-actions">
-                        <button type="button" class="btn ghost sm" id="btn-move-up" th:text="#{builder.moveUp}">上移</button>
-                        <button type="button" class="btn ghost sm" id="btn-move-down" th:text="#{builder.moveDown}">下移</button>
-                        <button type="button" class="btn danger-outline sm" id="btn-delete-field" th:text="#{builder.deleteField}">删除字段</button>
+                <div id="subheading-form" hidden>
+                    <div class="field-group">
+                        <label for="sh-title"><span th:text="#{builder.subheadingText}">子标题文字</span> <span class="req" aria-hidden="true">*</span></label>
+                        <input id="sh-title" type="text" maxlength="120" autocomplete="off">
                     </div>
+                </div>
+
+                <div id="section-form" hidden>
+                    <div class="field-group">
+                        <label for="sec-title"><span th:text="#{builder.sectionTitle}">分组标题</span> <span class="req" aria-hidden="true">*</span></label>
+                        <input id="sec-title" type="text" maxlength="120" autocomplete="off">
+                    </div>
+                    <div class="field-group">
+                        <label for="sec-desc" th:text="#{builder.sectionDescription}">分组说明（可选）</label>
+                        <textarea id="sec-desc" rows="2" maxlength="300"></textarea>
+                    </div>
+                    <p class="hint" th:text="#{builder.sectionHint}">选中分组后添加的字段会放入分组内；分组不支持嵌套。</p>
+                </div>
+
+                <div id="image-form" hidden>
+                    <div class="field-group">
+                        <label for="img-file"><span th:text="#{builder.imageFile}">选择图片</span> <span class="req" aria-hidden="true">*</span></label>
+                        <input id="img-file" type="file" accept="image/png,image/jpeg,image/webp">
+                        <p class="hint" th:text="#{builder.imageHint}">支持 PNG、JPEG、WebP，单张不超过 5 MB；按原图上传、不压缩，尺寸与质量由你决定。</p>
+                    </div>
+                    <div class="field-group">
+                        <img id="img-preview" class="image-thumb" alt="" hidden>
+                        <p class="muted small" id="img-status" th:text="#{builder.imageEmpty}">尚未选择图片</p>
+                    </div>
+                    <div class="field-group">
+                        <label for="img-title" th:text="#{builder.imageTitle}">图片标题（可选）</label>
+                        <input id="img-title" type="text" maxlength="120" autocomplete="off">
+                    </div>
+                    <div class="field-group">
+                        <label for="img-alt" th:text="#{builder.imageAlt}">替代文字（可选）</label>
+                        <input id="img-alt" type="text" maxlength="120" autocomplete="off">
+                        <p class="hint" th:text="#{builder.imageAltHint}">用于读屏或图片无法显示时；留空则使用图片标题。</p>
+                    </div>
+                    <div class="field-group">
+                        <label for="img-width" th:text="#{builder.imageWidth}">图片宽度</label>
+                        <select id="img-width">
+                            <option value="FULL" th:text="#{builder.widthFull}">整行</option>
+                            <option value="HALF" th:text="#{builder.widthHalf}">半行（一行 2 个）</option>
+                            <option value="THIRD" th:text="#{builder.widthThird}">三分之一行（一行 3 个）</option>
+                        </select>
+                        <p class="hint" th:text="#{builder.imageWidthHint}">与字段共用同一行网格，手机端自动变为单列</p>
+                    </div>
+                </div>
+
+                <div id="divider-form" hidden>
+                    <p class="muted" th:text="#{builder.dividerHint}">分割线用于分隔不同内容区域，无需其他设置。</p>
+                </div>
+
+                <div class="editor-actions" id="block-actions" hidden>
+                    <button type="button" class="btn ghost sm" id="btn-move-up" th:text="#{builder.moveUp}">上移</button>
+                    <button type="button" class="btn ghost sm" id="btn-move-down" th:text="#{builder.moveDown}">下移</button>
+                    <button type="button" class="btn danger-outline sm" id="btn-delete-block" th:text="#{builder.deleteField}">删除字段</button>
+                </div>
+            </section>
+
+            <section class="panel preview-panel" aria-labelledby="preview-heading">
+                <div class="panel-head">
+                    <h2 id="preview-heading" th:text="#{builder.preview}">实时预览</h2>
+                    <div class="preview-tools" role="group" th:aria-label="#{builder.preview}">
+                        <button type="button" class="btn ghost sm" id="btn-preview-desktop"
+                                aria-pressed="true" th:text="#{builder.previewDesktop}">桌面</button>
+                        <button type="button" class="btn ghost sm" id="btn-preview-mobile"
+                                aria-pressed="false" th:text="#{builder.previewMobile}">手机</button>
+                    </div>
+                </div>
+                <p class="muted small" th:text="#{builder.previewHint}">预览随编辑实时更新，保存并发布后生效</p>
+                <div id="preview-stage" class="preview-stage">
+                    <article id="preview-card" class="form-card preview-card" data-theme="default">
+                        <header class="form-head">
+                            <p class="hero-kicker">FORM</p>
+                            <h1 id="preview-title"></h1>
+                            <p class="form-desc" id="preview-desc" hidden></p>
+                        </header>
+                        <div class="pf-form">
+                            <div class="pf-grid" id="preview-fields"></div>
+                            <p class="muted small preview-empty" id="preview-empty" hidden th:text="#{builder.previewEmpty}">还没有内容，添加字段或布局元素后会在这里实时预览</p>
+                            <div class="pf-actions">
+                                <button type="button" class="btn primary lg" id="preview-submit" disabled></button>
+                            </div>
+                        </div>
+                    </article>
                 </div>
             </section>
         </div>

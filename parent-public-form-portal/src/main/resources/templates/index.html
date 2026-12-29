@@ -14,17 +14,30 @@
     </section>
 
     <section class="form-grid" th:if="${!forms.isEmpty()}">
-        <article class="form-tile" th:each="form : ${forms}">
+        <article class="form-tile" th:each="row : ${forms}">
             <div class="form-tile-body">
+                <div class="form-tile-badges" th:if="${row.availability().name() == 'NOT_OPEN' || row.availability().name() == 'EXPIRED' || row.windowText() != null}">
+                    <span class="badge status-published" th:if="${row.availability().name() == 'AVAILABLE'}"
+                          th:text="#{availability.available}">开放中</span>
+                    <span class="badge status-pending" th:if="${row.availability().name() == 'NOT_OPEN'}"
+                          th:text="#{availability.notOpen}">未开放</span>
+                    <span class="badge status-expired" th:if="${row.availability().name() == 'EXPIRED'}"
+                          th:text="#{availability.expired}">已截止</span>
+                </div>
                 <h2>
-                    <a th:href="@{/f/{slug}(slug=${form.slug()})}" th:text="${form.title()}">表单标题</a>
+                    <a th:href="@{/f/{slug}(slug=${row.form().slug()})}" th:text="${row.form().title()}">表单标题</a>
                 </h2>
-                <p class="form-tile-desc" th:if="${!form.description().isEmpty()}"
-                   th:text="${form.description()}">表单说明</p>
+                <p class="form-tile-desc" th:if="${!row.form().description().isEmpty()}"
+                   th:text="${row.form().description()}">表单说明</p>
+                <p class="form-tile-window muted small" th:if="${row.windowText() != null}"
+                   th:text="${row.windowText()}">开放时间</p>
             </div>
             <div class="form-tile-foot">
-                <span class="muted small" th:text="#{portal.formCount(${#lists.size(form.schema().fields())})}">3 个问题</span>
-                <a class="btn primary sm" th:href="@{/f/{slug}(slug=${form.slug()})}" th:text="#{portal.fillForm}">填写表单</a>
+                <span class="muted small" th:text="#{portal.formCount(${#lists.size(row.form().schema().fields())})}">3 个问题</span>
+                <a class="btn primary sm" th:if="${row.availability().name() == 'AVAILABLE'}"
+                   th:href="@{/f/{slug}(slug=${row.form().slug()})}" th:text="#{portal.fillForm}">填写表单</a>
+                <a class="btn ghost sm" th:if="${row.availability().name() != 'AVAILABLE'}"
+                   th:href="@{/f/{slug}(slug=${row.form().slug()})}" th:text="#{portal.viewDetails}">查看详情</a>
             </div>
         </article>
     </section>

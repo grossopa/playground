@@ -1,0 +1,525 @@
+{
+  "startedAt": "2026-12-26T00:06:13.930Z",
+  "baseUrl": "http://127.0.0.1:18081",
+  "windows": {
+    "open": {
+      "opensAt": "2026-12-26T07:06",
+      "closesAt": "2026-12-27T08:06"
+    },
+    "future": {
+      "opensAt": "2026-12-28T08:06",
+      "closesAt": "2026-12-30T08:06"
+    },
+    "past": {
+      "opensAt": "2026-12-26T05:06",
+      "closesAt": "2026-12-26T06:06"
+    },
+    "replay": {
+      "opensAt": "2026-12-26T07:06",
+      "closesAt": "2026-12-27T08:06",
+      "pastCloses": "2026-12-26T07:56"
+    }
+  },
+  "steps": [
+    {
+      "name": "admin login",
+      "detail": {
+        "landedOn": "/admin"
+      }
+    },
+    {
+      "name": "builder time inputs verified",
+      "detail": {
+        "zone": "Asia/Shanghai (UTC+08:00)",
+        "hint": "留空表示不限制；截止时间须晚于开放时间；按服务器时间（Asia/Shanghai (UTC+08:00)）计算，到截止时间后自动停止收集，未到开放时间不可填写。"
+      }
+    },
+    {
+      "name": "builder rejected reversed window",
+      "detail": {
+        "cls": "alert error",
+        "text": "表单配置校验失败 截止时间必须晚于开放时间"
+      }
+    },
+    {
+      "name": "created and published weekend-camp",
+      "detail": {
+        "id": "f972428b-a7a3-4f39-89fb-5676889db751",
+        "opensAt": "2026-12-26T07:06",
+        "closesAt": "2026-12-27T08:06"
+      }
+    },
+    {
+      "name": "created and published spring-study",
+      "detail": {
+        "id": "23cc7caa-da7c-4ef0-a681-5c482aa4489d",
+        "opensAt": "2026-12-28T08:06",
+        "closesAt": "2026-12-30T08:06"
+      }
+    },
+    {
+      "name": "created and published past-survey",
+      "detail": {
+        "id": "7ac339dc-512f-4e8a-80f5-de3072662ea3",
+        "opensAt": "2026-12-26T05:06",
+        "closesAt": "2026-12-26T06:06"
+      }
+    },
+    {
+      "name": "created and published replay-form",
+      "detail": {
+        "id": "58034bb6-c479-4421-9d94-c1a543b351e8",
+        "opensAt": "2026-12-26T07:06",
+        "closesAt": "2026-12-27T08:06"
+      }
+    },
+    {
+      "name": "portal zh tiles verified",
+      "detail": {
+        "tiles": 4
+      }
+    },
+    {
+      "name": "portal mobile verified",
+      "detail": {
+        "scrollW": 390,
+        "innerW": 390
+      }
+    },
+    {
+      "name": "portal en tiles verified",
+      "detail": {
+        "open": "Opens 2026-12-26 07:06 · Closes 2026-12-27 08:06",
+        "future": "Not open yet"
+      }
+    },
+    {
+      "name": "not-open form unavailable + 409",
+      "detail": {
+        "page": "暂不可填写 · 春季研学预约",
+        "postStatus": 409
+      }
+    },
+    {
+      "name": "unavailable page en verified",
+      "detail": {
+        "title": "Not available · 春季研学预约"
+      }
+    },
+    {
+      "name": "expired form unavailable + 409",
+      "detail": {
+        "page": "暂不可填写 · 已结束的问卷",
+        "postStatus": 409
+      }
+    },
+    {
+      "name": "open-window form submitted",
+      "detail": {
+        "ref": "YHCRY737YY",
+        "url": "/f/weekend-camp/done?ref=YHCRY737YY"
+      }
+    },
+    {
+      "name": "replay form expired via admin builder",
+      "detail": {
+        "cls": "alert success",
+        "text": "已保存",
+        "sub": "当前版本 v3",
+        "status": "已发布"
+      }
+    },
+    {
+      "name": "valid token from open page rejected after expiry",
+      "detail": {
+        "title": "暂不可填写 · 已截止的报名",
+        "code": "已截止"
+      }
+    },
+    {
+      "name": "admin forms rows verified",
+      "detail": {
+        "rows": 4
+      }
+    },
+    {
+      "name": "admin dashboard verified",
+      "detail": {
+        "rows": 4
+      }
+    }
+  ],
+  "screenshots": [
+    "timewindow-08-builder-range-error.png",
+    "timewindow-09-builder-window.png",
+    "timewindow-01-portal-desktop.png",
+    "timewindow-02-portal-mobile.png",
+    "timewindow-03-portal-en.png",
+    "timewindow-04-unavailable-not-open.png",
+    "timewindow-05-unavailable-expired.png",
+    "timewindow-06-submitted.png",
+    "timewindow-07-replay-expired-after-submit.png",
+    "timewindow-10-admin-forms.png",
+    "timewindow-11-admin-dashboard.png"
+  ],
+  "checks": {
+    "builderInputs": {
+      "zone": "Asia/Shanghai (UTC+08:00)",
+      "opensType": "datetime-local",
+      "closesType": "datetime-local",
+      "opensLabel": "开放时间（可选）",
+      "closesLabel": "截止时间（可选）",
+      "windowHint": "留空表示不限制；截止时间须晚于开放时间；按服务器时间（Asia/Shanghai (UTC+08:00)）计算，到截止时间后自动停止收集，未到开放时间不可填写。",
+      "opensVisible": true,
+      "closesVisible": true
+    },
+    "builderRangeError": {
+      "cls": "alert error",
+      "text": "表单配置校验失败 截止时间必须晚于开放时间"
+    },
+    "builderPersisted": {
+      "heading": "编辑表单",
+      "status": "草稿",
+      "title": "周末亲子活动报名",
+      "slug": "weekend-camp",
+      "opensAt": "2026-12-26T07:06",
+      "closesAt": "2026-12-27T08:06"
+    },
+    "portalTilesZh": [
+      {
+        "title": "已截止的报名",
+        "badges": [
+          {
+            "text": "开放中",
+            "cls": "badge status-published"
+          }
+        ],
+        "badgeRow": true,
+        "window": "开放 2026-12-26 07:06 · 截止 2026-12-27 08:06",
+        "action": "填写表单",
+        "href": "/f/replay-form"
+      },
+      {
+        "title": "已结束的问卷",
+        "badges": [
+          {
+            "text": "已截止",
+            "cls": "badge status-expired"
+          }
+        ],
+        "badgeRow": true,
+        "window": "开放 2026-12-26 05:06 · 截止 2026-12-26 06:06",
+        "action": "查看详情",
+        "href": "/f/past-survey"
+      },
+      {
+        "title": "春季研学预约",
+        "badges": [
+          {
+            "text": "未开放",
+            "cls": "badge status-pending"
+          }
+        ],
+        "badgeRow": true,
+        "window": "开放 2026-12-28 08:06 · 截止 2026-12-30 08:06",
+        "action": "查看详情",
+        "href": "/f/spring-study"
+      },
+      {
+        "title": "周末亲子活动报名",
+        "badges": [
+          {
+            "text": "开放中",
+            "cls": "badge status-published"
+          }
+        ],
+        "badgeRow": true,
+        "window": "开放 2026-12-26 07:06 · 截止 2026-12-27 08:06",
+        "action": "填写表单",
+        "href": "/f/weekend-camp"
+      }
+    ],
+    "portalMobile": {
+      "scrollW": 390,
+      "innerW": 390,
+      "tileBoxes": [
+        {
+          "title": "已截止的报名",
+          "x": 16,
+          "y": 217,
+          "w": 358
+        },
+        {
+          "title": "已结束的问卷",
+          "x": 16,
+          "y": 412,
+          "w": 358
+        },
+        {
+          "title": "春季研学预约",
+          "x": 16,
+          "y": 607,
+          "w": 358
+        },
+        {
+          "title": "周末亲子活动报名",
+          "x": 16,
+          "y": 803,
+          "w": 358
+        }
+      ],
+      "overflow": []
+    },
+    "portalTilesEn": [
+      {
+        "title": "已截止的报名",
+        "badges": [
+          {
+            "text": "Open",
+            "cls": "badge status-published"
+          }
+        ],
+        "badgeRow": true,
+        "window": "Opens 2026-12-26 07:06 · Closes 2026-12-27 08:06",
+        "action": "Fill in",
+        "href": "/f/replay-form"
+      },
+      {
+        "title": "已结束的问卷",
+        "badges": [
+          {
+            "text": "Expired",
+            "cls": "badge status-expired"
+          }
+        ],
+        "badgeRow": true,
+        "window": "Opens 2026-12-26 05:06 · Closes 2026-12-26 06:06",
+        "action": "View details",
+        "href": "/f/past-survey"
+      },
+      {
+        "title": "春季研学预约",
+        "badges": [
+          {
+            "text": "Not open yet",
+            "cls": "badge status-pending"
+          }
+        ],
+        "badgeRow": true,
+        "window": "Opens 2026-12-28 08:06 · Closes 2026-12-30 08:06",
+        "action": "View details",
+        "href": "/f/spring-study"
+      },
+      {
+        "title": "周末亲子活动报名",
+        "badges": [
+          {
+            "text": "Open",
+            "cls": "badge status-published"
+          }
+        ],
+        "badgeRow": true,
+        "window": "Opens 2026-12-26 07:06 · Closes 2026-12-27 08:06",
+        "action": "Fill in",
+        "href": "/f/weekend-camp"
+      }
+    ],
+    "notOpenPage": {
+      "title": "暂不可填写 · 春季研学预约",
+      "theme": "default",
+      "code": "未开放",
+      "heading": "春季研学预约",
+      "text": "未开放 春季研学预约 该表单尚未开放填写，将于 2026-12-28 08:06 开放，请届时再来。 以上时间均为服务器时间（Asia/Shanghai (UTC+08:00)）。 查看其他表单",
+      "controls": 0,
+      "backHref": "/",
+      "httpStatus": 200
+    },
+    "notOpenPost": {
+      "hadCsrfCookie": true,
+      "status": 409,
+      "title": "暂不可填写 · 春季研学预约",
+      "code": "未开放",
+      "text": "未开放 春季研学预约 该表单尚未开放填写，将于 2026-12-28 08:06 开放，请届时再来。 以上时间均为服务器时间（Asia/Shanghai (UTC+08:00)）。 查看其他表单"
+    },
+    "notOpenPageEn": {
+      "title": "Not available · 春季研学预约",
+      "theme": "default",
+      "code": "Not open yet",
+      "heading": "春季研学预约",
+      "text": "Not open yet 春季研学预约 This form is not open for responses yet. It opens at 2026-12-28 08:06; please come back then. All times are server time (Asia/Shanghai (UTC+08:00)). View other forms",
+      "controls": 0,
+      "backHref": "/",
+      "httpStatus": 200
+    },
+    "expiredPage": {
+      "title": "暂不可填写 · 已结束的问卷",
+      "theme": "default",
+      "code": "已截止",
+      "heading": "已结束的问卷",
+      "text": "已截止 已结束的问卷 该表单已于 2026-12-26 06:06 截止，不再接受提交。感谢您的关注。 以上时间均为服务器时间（Asia/Shanghai (UTC+08:00)）。 查看其他表单",
+      "controls": 0,
+      "backHref": "/",
+      "httpStatus": 200
+    },
+    "expiredPost": {
+      "hadCsrfCookie": true,
+      "status": 409,
+      "title": "暂不可填写 · 已结束的问卷",
+      "code": "已截止",
+      "text": "已截止 已结束的问卷 该表单已于 2026-12-26 06:06 截止，不再接受提交。感谢您的关注。 以上时间均为服务器时间（Asia/Shanghai (UTC+08:00)）。 查看其他表单"
+    },
+    "openFormInfo": {
+      "theme": "default",
+      "hasName": true,
+      "hasFormToken": true,
+      "hasCsrf": true,
+      "title": "周末亲子活动报名"
+    },
+    "submitted": {
+      "url": "/f/weekend-camp/done?ref=YHCRY737YY",
+      "heading": "提交成功",
+      "ref": "YHCRY737YY",
+      "successMsg": "感谢您的提交！"
+    },
+    "replayEdit": {
+      "cls": "alert success",
+      "text": "已保存",
+      "sub": "当前版本 v3",
+      "status": "已发布"
+    },
+    "replayAfterSubmit": {
+      "path": "/f/replay-form",
+      "title": "暂不可填写 · 已截止的报名",
+      "code": "已截止",
+      "text": "已截止 已截止的报名 该表单已于 2026-12-26 07:56 截止，不再接受提交。感谢您的关注。 以上时间均为服务器时间（Asia/Shanghai (UTC+08:00)）。 查看其他表单",
+      "controls": 0
+    },
+    "replayTileAfter": {
+      "title": "已截止的报名",
+      "badges": [
+        {
+          "text": "已截止",
+          "cls": "badge status-expired"
+        }
+      ],
+      "badgeRow": true,
+      "window": "开放 2026-12-26 07:06 · 截止 2026-12-26 07:56",
+      "action": "查看详情",
+      "href": "/f/replay-form"
+    },
+    "adminFormsRows": [
+      {
+        "title": "已截止的报名",
+        "badges": [
+          {
+            "text": "已发布",
+            "cls": "badge status-published"
+          },
+          {
+            "text": "已截止",
+            "cls": "badge status-expired"
+          }
+        ],
+        "window": "开放 2026-12-26 07:06 · 截止 2026-12-26 07:56",
+        "submissions": 0
+      },
+      {
+        "title": "已结束的问卷",
+        "badges": [
+          {
+            "text": "已发布",
+            "cls": "badge status-published"
+          },
+          {
+            "text": "已截止",
+            "cls": "badge status-expired"
+          }
+        ],
+        "window": "开放 2026-12-26 05:06 · 截止 2026-12-26 06:06",
+        "submissions": 0
+      },
+      {
+        "title": "春季研学预约",
+        "badges": [
+          {
+            "text": "已发布",
+            "cls": "badge status-published"
+          },
+          {
+            "text": "未开放",
+            "cls": "badge status-pending"
+          }
+        ],
+        "window": "开放 2026-12-28 08:06 · 截止 2026-12-30 08:06",
+        "submissions": 0
+      },
+      {
+        "title": "周末亲子活动报名",
+        "badges": [
+          {
+            "text": "已发布",
+            "cls": "badge status-published"
+          },
+          {
+            "text": "开放中",
+            "cls": "badge status-published"
+          }
+        ],
+        "window": "开放 2026-12-26 07:06 · 截止 2026-12-27 08:06",
+        "submissions": 1
+      }
+    ],
+    "adminDashboard": [
+      {
+        "title": "已截止的报名",
+        "badges": [
+          "已发布",
+          "已截止"
+        ],
+        "window": "开放 2026-12-26 07:06 · 截止 2026-12-26 07:56",
+        "submissions": 0
+      },
+      {
+        "title": "已结束的问卷",
+        "badges": [
+          "已发布",
+          "已截止"
+        ],
+        "window": "开放 2026-12-26 05:06 · 截止 2026-12-26 06:06",
+        "submissions": 0
+      },
+      {
+        "title": "春季研学预约",
+        "badges": [
+          "已发布",
+          "未开放"
+        ],
+        "window": "开放 2026-12-28 08:06 · 截止 2026-12-30 08:06",
+        "submissions": 0
+      },
+      {
+        "title": "周末亲子活动报名",
+        "badges": [
+          "已发布",
+          "开放中"
+        ],
+        "window": "开放 2026-12-26 07:06 · 截止 2026-12-27 08:06",
+        "submissions": 1
+      }
+    ]
+  },
+  "expectedRejections": [
+    "admin http 400: POST /api/admin/forms (reversed window probe)",
+    "admin console.error: Failed to load resource: the server responded with a status of 400 ()",
+    "public http 409: POST /f/spring-study",
+    "public console.error: Failed to load resource: the server responded with a status of 409 ()",
+    "public http 409: POST /f/past-survey",
+    "public console.error: Failed to load resource: the server responded with a status of 409 ()",
+    "public http 409: POST /f/replay-form",
+    "public console.error: Failed to load resource: the server responded with a status of 409 ()"
+  ],
+  "blockers": [],
+  "warnings": [],
+  "finishedAt": "2026-12-26T00:06:37.590Z",
+  "ok": true
+}

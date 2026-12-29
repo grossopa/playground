@@ -2,7 +2,9 @@ package com.jack.publicform.form;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
+import static org.assertj.core.groups.Tuple.tuple;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -15,13 +17,18 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import com.jack.publicform.model.FieldConstraints;
 import com.jack.publicform.model.FieldDef;
 import com.jack.publicform.model.FieldType;
+import com.jack.publicform.model.FieldWidth;
 import com.jack.publicform.model.FormSchema;
 import com.jack.publicform.model.FormSettings;
+import com.jack.publicform.model.FormTheme;
+import com.jack.publicform.model.LayoutBlock;
+import com.jack.publicform.model.LayoutBlockKind;
 import com.jack.publicform.support.TestMessages;
 
 class FormSchemaValidatorTest {
 
     private static final FieldConstraints NONE = FieldConstraints.NONE;
+    private static final String PNG_URL = "/uploads/123e4567-e89b-42d3-a456-426614174000.png";
 
     private final FormSchemaValidator validator = new FormSchemaValidator(TestMessages.create());
 
@@ -261,5 +268,242 @@ class FormSchemaValidatorTest {
         } finally {
             LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE);
         }
+    }
+
+    @Test
+    void derivesFlatLayoutWhenNoneGivenAndDefaultsTheme() {
+        FormSchemaValidator.ValidatedForm validated = validator.validate(new FormRequest("T", "", "",
+                new FormSettings("提交", "感谢", null),
+                new FormSchema(List.of(text("a", "A"), text("b", "B")))));
+
+        assertThat(validated.settings().theme()).isEqualTo(FormTheme.DEFAULT);
+        assertThat(validated.schema().layout())
+                .extracting(LayoutBlock::kind, LayoutBlock::key, LayoutBlock::width)
+                .containsExactly(tuple(LayoutBlockKind.FIELD, "a", FieldWidth.FULL),
+                        tuple(LayoutBlockKind.FIELD, "b", FieldWidth.FULL));
+        assertThat(validated.schema().effectiveLayout()).isEqualTo(validated.schema().layout());
+        assertThat(validated.schema().fieldMap()).containsOnlyKeys("a", "b");
+    }
+
+    @Test
+    void normalizesLayoutBlocksAndTheme() {
+        FormSchema schema = new FormSchema(List.of(text("a", "A"), text("b", "B"), text("c", "C")), List.of(
+                LayoutBlock.subheading("  标题  "),
+                LayoutBlock.section(" 分组 ", " 说明 ", List.of(
+                        LayoutBlock.field("a", FieldWidth.HALF),
+                        LayoutBlock.field("b", null))),
+                LayoutBlock.divider(),
+                new LayoutBlock(LayoutBlockKind.FIELD, "c", FieldWidth.THIRD, null, null, null)));
+        FormSchemaValidator.ValidatedForm validated = validator.validate(new FormRequest("T", "", "",
+                new FormSettings("提交", "感谢", FormTheme.VIOLET), schema));
+
+        assertThat(validated.settings().theme()).isEqualTo(FormTheme.VIOLET);
+        List<LayoutBlock> layout = validated.schema().layout();
+        assertThat(layout).hasSize(4);
+        assertThat(layout.get(0)).isEqualTo(LayoutBlock.subheading("标题"));
+        assertThat(layout.get(1).kind()).isEqualTo(LayoutBlockKind.SECTION);
+        assertThat(layout.get(1).title()).isEqualTo("分组");
+        assertThat(layout.get(1).description()).isEqualTo("说明");
+        assertThat(layout.get(1).blocks()).extracting(LayoutBlock::key, LayoutBlock::width)
+                .containsExactly(tuple("a", FieldWidth.HALF), tuple("b", FieldWidth.FULL));
+        assertThat(layout.get(2)).isEqualTo(LayoutBlock.divider());
+        assertThat(layout.get(3).key()).isEqualTo("c");
+        assertThat(layout.get(3).width()).isEqualTo(FieldWidth.THIRD);
+        assertThat(validated.schema().effectiveLayout()).isEqualTo(layout);
+    }
+
+    @Test
+    void rejectsLayoutFieldReferenceErrors() {
+        List<String> errors = errorsOf(new FormRequest("T", "", "", null, new FormSchema(
+                List.of(text("a", "A"), text("b", "B")),
+                List.of(LayoutBlock.field("a", FieldWidth.FULL),
+                        LayoutBlock.field("a", FieldWidth.FULL),
+                        LayoutBlock.field("ghost", FieldWidth.FULL)))));
+
+        assertThat(errors)
+                .contains("布局元素 #2：字段 a 在布局中被重复引用",
+                        "布局元素 #3：引用了不存在的字段 ghost",
+                        "字段 b 未出现在布局中（每个字段必须且只能出现一次）");
+    }
+
+    @Test
+    void rejectsInvalidLayoutBlocks() {
+        List<LayoutBlock> blocks = new ArrayList<>();
+        blocks.add(LayoutBlock.subheading("   "));
+        blocks.add(LayoutBlock.subheading("标".repeat(121)));
+        blocks.add(LayoutBlock.section(" ", "", List.of(LayoutBlock.divider())));
+        blocks.add(LayoutBlock.section("分".repeat(121), "说".repeat(301), List.of(LayoutBlock.divider())));
+        blocks.add(LayoutBlock.section("空分组", null, List.of()));
+        blocks.add(LayoutBlock.section("外层", null,
+                List.of(LayoutBlock.section("内层", null, List.of(LayoutBlock.divider())))));
+        blocks.add(new LayoutBlock(null, null, null, null, null, List.of()));
+        List<String> errors = errorsOf(new FormRequest("T", "", "", null,
+                new FormSchema(List.of(text("a", "A")), blocks)));
+
+        assertThat(errors).contains(
+                "布局元素 #1：子标题内容不能为空",
+                "布局元素 #2：子标题不能超过 120 个字符",
+                "布局元素 #3：分组标题不能为空",
+                "布局元素 #5：分组标题不能超过 120 个字符",
+                "布局元素 #5：分组说明不能超过 300 个字符",
+                "布局元素 #7：分组至少需要包含 1 个字段或元素",
+                "布局元素 #10：类型无效");
+        assertThat(errors).anyMatch(e -> e.endsWith("分组不能嵌套分组"));
+    }
+
+    @Test
+    void rejectsLayoutLimits() {
+        List<LayoutBlock> manyBlocks = new ArrayList<>();
+        manyBlocks.add(LayoutBlock.field("a", FieldWidth.FULL));
+        for (int i = 0; i < FormSchemaValidator.MAX_LAYOUT_BLOCKS; i++) {
+            manyBlocks.add(LayoutBlock.divider());
+        }
+        List<String> blockErrors = errorsOf(new FormRequest("T", "", "", null,
+                new FormSchema(List.of(text("a", "A")), manyBlocks)));
+        assertThat(blockErrors).contains("布局元素数量不能超过 80 个", "分割线数量不能超过 20 个");
+
+        List<LayoutBlock> manySubheadings = new ArrayList<>();
+        manySubheadings.add(LayoutBlock.field("a", FieldWidth.FULL));
+        for (int i = 0; i < FormSchemaValidator.MAX_SUBHEADINGS + 1; i++) {
+            manySubheadings.add(LayoutBlock.subheading("副标题" + i));
+        }
+        List<String> subheadingErrors = errorsOf(new FormRequest("T", "", "", null,
+                new FormSchema(List.of(text("a", "A")), manySubheadings)));
+        assertThat(subheadingErrors).contains("子标题数量不能超过 20 个");
+
+        List<LayoutBlock> manySections = new ArrayList<>();
+        manySections.add(LayoutBlock.field("a", FieldWidth.FULL));
+        for (int i = 0; i < FormSchemaValidator.MAX_SECTIONS + 1; i++) {
+            manySections.add(LayoutBlock.section("分组" + i, null, List.of(LayoutBlock.divider())));
+        }
+        List<String> sectionErrors = errorsOf(new FormRequest("T", "", "", null,
+                new FormSchema(List.of(text("a", "A")), manySections)));
+        assertThat(sectionErrors).contains("分组数量不能超过 10 个");
+    }
+
+    @Test
+    void normalizesImageBlocks() {
+        FormSchema schema = new FormSchema(List.of(text("a", "A")), List.of(
+                LayoutBlock.field("a", FieldWidth.FULL),
+                new LayoutBlock(LayoutBlockKind.IMAGE, null, FieldWidth.HALF, "  活动海报 ", "ignored",
+                        List.of(), " " + PNG_URL + " ", " 海报替代文字 "),
+                LayoutBlock.section("图片分组", null, List.of(
+                        LayoutBlock.image(null, PNG_URL, "  ", " ")))));
+        FormSchemaValidator.ValidatedForm validated = validator.validate(
+                new FormRequest("T", "", "", null, schema));
+
+        List<LayoutBlock> layout = validated.schema().layout();
+        assertThat(layout).hasSize(3);
+        LayoutBlock image = layout.get(1);
+        assertThat(image.kind()).isEqualTo(LayoutBlockKind.IMAGE);
+        assertThat(image.width()).isEqualTo(FieldWidth.HALF);
+        assertThat(image.image()).isEqualTo(PNG_URL);
+        assertThat(image.title()).isEqualTo("活动海报");
+        assertThat(image.alt()).isEqualTo("海报替代文字");
+        assertThat(image.description()).isNull();
+        assertThat(image.blocks()).isEmpty();
+        LayoutBlock nested = layout.get(2).blocks().get(0);
+        assertThat(nested).isEqualTo(LayoutBlock.image(FieldWidth.FULL, PNG_URL, null, null));
+    }
+
+    @Test
+    void rejectsInvalidImageBlocks() {
+        List<LayoutBlock> blocks = new ArrayList<>();
+        blocks.add(LayoutBlock.field("a", FieldWidth.FULL));
+        blocks.add(LayoutBlock.image(FieldWidth.FULL, null, null, null));
+        blocks.add(LayoutBlock.image(FieldWidth.FULL, "https://evil.example/x.png", null, null));
+        blocks.add(LayoutBlock.image(FieldWidth.FULL, "data:image/png;base64,AAAA", null, null));
+        blocks.add(LayoutBlock.image(FieldWidth.FULL, "/uploads/123e4567-e89b-42d3-a456-426614174000.svg", null, null));
+        blocks.add(LayoutBlock.image(FieldWidth.FULL, "/uploads/../123e4567-e89b-42d3-a456-426614174000.png", null, null));
+        blocks.add(LayoutBlock.image(FieldWidth.FULL, "/uploads/not-a-uuid.png", null, null));
+        blocks.add(LayoutBlock.image(FieldWidth.FULL, "/uploads/123E4567-E89B-42D3-A456-426614174000.png", null, null));
+        blocks.add(LayoutBlock.image(FieldWidth.FULL, PNG_URL, "标".repeat(121), "替".repeat(121)));
+        List<String> errors = errorsOf(new FormRequest("T", "", "", null,
+                new FormSchema(List.of(text("a", "A")), blocks)));
+
+        String invalid = "布局元素 #%d：图片无效，请重新上传 PNG、JPEG、WebP 图片";
+        assertThat(errors).containsExactly(
+                "布局元素 #2：请选择图片",
+                invalid.formatted(3),
+                invalid.formatted(4),
+                invalid.formatted(5),
+                invalid.formatted(6),
+                invalid.formatted(7),
+                invalid.formatted(8),
+                "布局元素 #9：图片标题不能超过 120 个字符",
+                "布局元素 #9：替代文字不能超过 120 个字符");
+    }
+
+    @Test
+    void acceptsManyUploadedImagesOfEachAllowedExtension() {
+        List<LayoutBlock> blocks = new ArrayList<>();
+        blocks.add(LayoutBlock.field("a", FieldWidth.FULL));
+        String[] extensions = {"png", "jpg", "webp", "png", "webp"};
+        for (int i = 0; i < extensions.length; i++) {
+            blocks.add(LayoutBlock.image(FieldWidth.FULL,
+                    "/uploads/00000000-0000-4000-8000-00000000000" + i + "." + extensions[i], null, null));
+        }
+        FormSchemaValidator.ValidatedForm validated = validator.validate(
+                new FormRequest("T", "", "", null, new FormSchema(List.of(text("a", "A")), blocks)));
+
+        assertThat(validated.schema().layout()).hasSize(6);
+        assertThat(validated.schema().layout().get(2).image())
+                .isEqualTo("/uploads/00000000-0000-4000-8000-000000000001.jpg");
+    }
+
+    @Test
+    void normalizesTimeWindowAndDefaultsToUnbounded() {
+        FormSchemaValidator.ValidatedForm validated = validator.validate(new FormRequest("T", "", "",
+                new FormSettings("提交", "感谢", FormTheme.DEFAULT, " 2026-12-27T09:00 ", " 2026-12-31T18:00 "),
+                new FormSchema(List.of(text("a", "A")))));
+        assertThat(validated.settings().opensAt()).isEqualTo("2026-12-27T09:00");
+        assertThat(validated.settings().closesAt()).isEqualTo("2026-12-31T18:00");
+        assertThat(validated.settings().opensAtTime()).isEqualTo(LocalDateTime.of(2026, 12, 27, 9, 0));
+        assertThat(validated.settings().closesAtTime()).isEqualTo(LocalDateTime.of(2026, 12, 31, 18, 0));
+
+        FormSchemaValidator.ValidatedForm blank = validator.validate(new FormRequest("T", "", "",
+                new FormSettings(FormSettings.DEFAULT.submitButtonLabel(), FormSettings.DEFAULT.successMessage(),
+                        FormTheme.DEFAULT, "  ", ""),
+                new FormSchema(List.of(text("a", "A")))));
+        assertThat(blank.settings().opensAt()).isNull();
+        assertThat(blank.settings().closesAt()).isNull();
+        assertThat(blank.settings()).isEqualTo(FormSettings.DEFAULT);
+
+        FormSchemaValidator.ValidatedForm opensOnly = validator.validate(new FormRequest("T", "", "",
+                new FormSettings("提交", "感谢", FormTheme.DEFAULT, "2026-12-27T09:00", null),
+                new FormSchema(List.of(text("a", "A")))));
+        assertThat(opensOnly.settings().opensAt()).isEqualTo("2026-12-27T09:00");
+        assertThat(opensOnly.settings().closesAt()).isNull();
+    }
+
+    @Test
+    void rejectsMalformedOrReversedTimeWindow() {
+        FormSettings reversed = new FormSettings("提交", "感谢", FormTheme.DEFAULT,
+                "2026-12-31T18:00", "2026-12-27T09:00");
+        assertThat(errorsOf(new FormRequest("T", "", "", reversed,
+                new FormSchema(List.of(text("a", "A")))))).containsExactly("截止时间必须晚于开放时间");
+
+        FormSettings equal = new FormSettings("提交", "感谢", FormTheme.DEFAULT,
+                "2026-12-27T09:00", "2026-12-27T09:00");
+        assertThat(errorsOf(new FormRequest("T", "", "", equal,
+                new FormSchema(List.of(text("a", "A")))))).containsExactly("截止时间必须晚于开放时间");
+
+        FormSettings malformed = new FormSettings("提交", "感谢", FormTheme.DEFAULT,
+                "2026-12-27 09:00", "2026-02-30T10:00");
+        assertThat(errorsOf(new FormRequest("T", "", "", malformed,
+                new FormSchema(List.of(text("a", "A"))))))
+                .containsExactly("开放时间格式无效，请使用 YYYY-MM-DD HH:mm",
+                        "截止时间格式无效，请使用 YYYY-MM-DD HH:mm");
+
+        FormSettings seconds = new FormSettings("提交", "感谢", FormTheme.DEFAULT,
+                "2026-12-27T09:00:00", null);
+        assertThat(errorsOf(new FormRequest("T", "", "", seconds,
+                new FormSchema(List.of(text("a", "A"))))))
+                .containsExactly("开放时间格式无效，请使用 YYYY-MM-DD HH:mm");
+
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+        assertThat(errorsOf(new FormRequest("T", "", "", reversed,
+                new FormSchema(List.of(text("a", "A"))))))
+                .containsExactly("Closing time must be later than opening time");
     }
 }

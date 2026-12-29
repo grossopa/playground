@@ -45,5 +45,14 @@
           th:text="#{status.closed}">已关闭</span>
 </th:block>
 
+<th:block th:fragment="availabilityBadge(availability)">
+    <span class="badge status-published" th:if="${availability == 'AVAILABLE'}"
+          th:text="#{availability.available}">开放中</span>
+    <span class="badge status-pending" th:if="${availability == 'NOT_OPEN'}"
+          th:text="#{availability.notOpen}">未开放</span>
+    <span class="badge status-expired" th:if="${availability == 'EXPIRED'}"
+          th:text="#{availability.expired}">已截止</span>
+</th:block>
+
 </body>
 </html>

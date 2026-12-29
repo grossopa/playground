@@ -2,8 +2,6 @@ package com.jack.publicform.web;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -13,6 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
+import com.jack.publicform.form.FormTiming;
 import com.jack.publicform.i18n.Messages;
 import com.jack.publicform.model.FormDefinition;
 import com.jack.publicform.model.FormSubmission;
@@ -34,16 +33,16 @@ public class AdminExportController {
     private final AuditService audit;
     private final IpHasher ipHasher;
     private final Messages messages;
-    private final Clock clock;
+    private final FormTiming timing;
 
     public AdminExportController(FormService forms, SubmissionService submissions, AuditService audit,
-                                 IpHasher ipHasher, Messages messages, Clock clock) {
+                                 IpHasher ipHasher, Messages messages, FormTiming timing) {
         this.forms = forms;
         this.submissions = submissions;
         this.audit = audit;
         this.ipHasher = ipHasher;
         this.messages = messages;
-        this.clock = clock;
+        this.timing = timing;
     }
 
     @GetMapping("/admin/forms/{id}/export.csv")
@@ -52,7 +51,7 @@ public class AdminExportController {
         FormDefinition form = forms.findById(id).orElseThrow(NotFoundException::new);
         List<FormSubmission> all = submissions.findAllByFormId(id);
         String csv = CsvExporter.build(form, all, messages.get("common.consented"));
-        String date = LocalDate.now(clock).format(DateTimeFormatter.BASIC_ISO_DATE);
+        String date = timing.nowLocal().toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE);
         String filename = "submissions-" + form.slug() + "-" + date + ".csv";
 
         byte[] bom = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};

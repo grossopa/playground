@@ -6,9 +6,18 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.unit.DataSize;
 
 @ConfigurationProperties(prefix = "portal")
-public record PortalProperties(Admin admin, Security security) {
+public record PortalProperties(Admin admin, Security security, Upload upload) {
+
+    public PortalProperties {
+        if (upload == null) {
+            upload = new Upload("./data/uploads");
+        }
+    }
 
     public record Admin(String username, String displayName, String password) {
+    }
+
+    public record Upload(String dir) {
     }
 
     public record Security(

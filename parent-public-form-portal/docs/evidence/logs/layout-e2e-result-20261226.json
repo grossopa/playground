@@ -1,0 +1,583 @@
+{
+  "startedAt": "2026-12-25T23:47:10.578Z",
+  "steps": [
+    {
+      "name": "login",
+      "detail": {
+        "landedOn": "/admin"
+      }
+    },
+    {
+      "name": "builder meta live preview (before save)",
+      "detail": {
+        "theme": "forest",
+        "title": "亲子活动报名",
+        "submit": "提交报名"
+      }
+    },
+    {
+      "name": "builder live preview desktop verified before save",
+      "detail": {
+        "fields": 6,
+        "theme": "forest"
+      }
+    },
+    {
+      "name": "mobile preview toggle verified",
+      "detail": {
+        "stageMobile": true,
+        "desktopPressed": "false",
+        "mobilePressed": "true",
+        "stageWidth": 340
+      }
+    },
+    {
+      "name": "saved draft reloaded from server",
+      "detail": {
+        "formId": "e5b5f8b3-df46-4ed4-9bf9-d2379e1df957",
+        "items": 9
+      }
+    },
+    {
+      "name": "published",
+      "detail": {
+        "status": "已发布",
+        "publicHref": "/f/family-day",
+        "slugDisabled": true
+      }
+    },
+    {
+      "name": "public form desktop verified",
+      "detail": {
+        "theme": "forest",
+        "primary": "#047857",
+        "submitBg": "rgb(4, 120, 87)",
+        "fields": [
+          "f_child_name",
+          "f_age",
+          "f_phone",
+          "f_email",
+          "f_consent",
+          "f_remark"
+        ]
+      }
+    },
+    {
+      "name": "public form mobile collapse verified",
+      "detail": {
+        "scrollW": 390,
+        "innerW": 390,
+        "ratios": [
+          {
+            "name": "f_child_name",
+            "w": 320,
+            "gridW": 320,
+            "ratio": 1
+          },
+          {
+            "name": "f_age",
+            "w": 320,
+            "gridW": 320,
+            "ratio": 1
+          },
+          {
+            "name": "f_phone",
+            "w": 294,
+            "gridW": 294,
+            "ratio": 1
+          },
+          {
+            "name": "f_email",
+            "w": 294,
+            "gridW": 294,
+            "ratio": 1
+          },
+          {
+            "name": "f_consent",
+            "w": 294,
+            "gridW": 294,
+            "ratio": 1
+          },
+          {
+            "name": "f_remark",
+            "w": 320,
+            "gridW": 320,
+            "ratio": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "public submission succeeded",
+      "detail": {
+        "url": "http://127.0.0.1:18081/f/family-day/done?ref=D78R4YVP5A",
+        "heading": "提交成功",
+        "ref": "D78R4YVP5A"
+      }
+    },
+    {
+      "name": "admin submissions list shows 1 row",
+      "detail": {
+        "rows": 1
+      }
+    }
+  ],
+  "screenshots": [
+    "layout-01-builder-live-preview.png",
+    "layout-02-builder-preview-mobile.png",
+    "layout-03-builder-saved.png",
+    "layout-04-builder-published.png",
+    "layout-05-public-form-desktop.png",
+    "layout-06-public-form-mobile.png",
+    "layout-07-submitted.png",
+    "layout-08-submissions.png"
+  ],
+  "checks": {
+    "builderBeforeSave": {
+      "list": {
+        "items": [
+          {
+            "name": "基本信息",
+            "meta": "子标题",
+            "child": false,
+            "selected": false
+          },
+          {
+            "name": "孩子姓名",
+            "meta": "单行文本 · child_name · 必填 · 半行",
+            "child": false,
+            "selected": false
+          },
+          {
+            "name": "年龄",
+            "meta": "数字 · age · 必填 · 半行",
+            "child": false,
+            "selected": false
+          },
+          {
+            "name": "分割线",
+            "meta": "分割线",
+            "child": false,
+            "selected": false
+          },
+          {
+            "name": "家长信息",
+            "meta": "分组 · 3 项内容",
+            "child": false,
+            "selected": false
+          },
+          {
+            "name": "联系电话",
+            "meta": "电话 · phone · 必填 · 半行",
+            "child": true,
+            "selected": false
+          },
+          {
+            "name": "电子邮箱",
+            "meta": "邮箱 · email · 必填 · 半行",
+            "child": true,
+            "selected": false
+          },
+          {
+            "name": "我已阅读并同意《报名须知》",
+            "meta": "同意勾选 · consent · 必填",
+            "child": true,
+            "selected": false
+          },
+          {
+            "name": "备注",
+            "meta": "多行文本 · remark",
+            "child": false,
+            "selected": true
+          }
+        ],
+        "count": "6 个字段",
+        "emptyHidden": true
+      },
+      "preview": {
+        "theme": "forest",
+        "title": "亲子活动报名",
+        "desc": "请填写以下信息完成周末亲子活动报名。",
+        "descHidden": false,
+        "submit": "提交报名",
+        "emptyHidden": true,
+        "topChildren": [
+          "h3.pf-subheading",
+          "div.pf-field.w-half",
+          "div.pf-field.w-half",
+          "hr.pf-divider",
+          "fieldset.pf-section",
+          "div.pf-field.w-full"
+        ],
+        "subheadings": [
+          "基本信息"
+        ],
+        "dividers": 1,
+        "sections": [
+          {
+            "legend": "家长信息",
+            "desc": "请填写一位家长的联系方式",
+            "empty": false,
+            "fields": [
+              {
+                "label": "联系电话",
+                "cls": "pf-field w-half"
+              },
+              {
+                "label": "电子邮箱",
+                "cls": "pf-field w-half"
+              },
+              {
+                "label": "我已阅读并同意《报名须知》",
+                "cls": "pf-field w-full"
+              }
+            ]
+          }
+        ],
+        "fields": [
+          {
+            "label": "孩子姓名",
+            "cls": "pf-field w-half",
+            "req": true,
+            "control": "INPUT",
+            "disabled": true
+          },
+          {
+            "label": "年龄",
+            "cls": "pf-field w-half",
+            "req": true,
+            "control": "INPUT",
+            "disabled": true
+          },
+          {
+            "label": "联系电话",
+            "cls": "pf-field w-half",
+            "req": true,
+            "control": "INPUT",
+            "disabled": true
+          },
+          {
+            "label": "电子邮箱",
+            "cls": "pf-field w-half",
+            "req": true,
+            "control": "INPUT",
+            "disabled": true
+          },
+          {
+            "label": "我已阅读并同意《报名须知》",
+            "cls": "pf-field w-full",
+            "req": true,
+            "control": "INPUT",
+            "disabled": true
+          },
+          {
+            "label": "备注",
+            "cls": "pf-field w-full",
+            "req": false,
+            "control": "TEXTAREA",
+            "disabled": true
+          }
+        ]
+      }
+    },
+    "mobilePreview": {
+      "state": {
+        "stageMobile": true,
+        "desktopPressed": "false",
+        "mobilePressed": "true",
+        "stageWidth": 340
+      },
+      "boxes": [
+        {
+          "label": "孩子姓名",
+          "y": 1007,
+          "w": 248
+        },
+        {
+          "label": "年龄",
+          "y": 1102,
+          "w": 248
+        },
+        {
+          "label": "联系电话",
+          "y": 1289,
+          "w": 210
+        },
+        {
+          "label": "电子邮箱",
+          "y": 1385,
+          "w": 210
+        },
+        {
+          "label": "我已阅读并同意《报名须知》",
+          "y": 1481,
+          "w": 210
+        },
+        {
+          "label": "备注",
+          "y": 1595,
+          "w": 248
+        }
+      ]
+    },
+    "builderAfterReload": {
+      "formId": "e5b5f8b3-df46-4ed4-9bf9-d2379e1df957",
+      "heading": "编辑表单",
+      "status": "草稿",
+      "theme": "FOREST",
+      "items": [
+        {
+          "name": "基本信息",
+          "meta": "子标题",
+          "child": false,
+          "selected": true
+        },
+        {
+          "name": "孩子姓名",
+          "meta": "单行文本 · child_name · 必填 · 半行",
+          "child": false,
+          "selected": false
+        },
+        {
+          "name": "年龄",
+          "meta": "数字 · age · 必填 · 半行",
+          "child": false,
+          "selected": false
+        },
+        {
+          "name": "分割线",
+          "meta": "分割线",
+          "child": false,
+          "selected": false
+        },
+        {
+          "name": "家长信息",
+          "meta": "分组 · 3 项内容",
+          "child": false,
+          "selected": false
+        },
+        {
+          "name": "联系电话",
+          "meta": "电话 · phone · 必填 · 半行",
+          "child": true,
+          "selected": false
+        },
+        {
+          "name": "电子邮箱",
+          "meta": "邮箱 · email · 必填 · 半行",
+          "child": true,
+          "selected": false
+        },
+        {
+          "name": "我已阅读并同意《报名须知》",
+          "meta": "同意勾选 · consent · 必填",
+          "child": true,
+          "selected": false
+        },
+        {
+          "name": "备注",
+          "meta": "多行文本 · remark",
+          "child": false,
+          "selected": false
+        }
+      ],
+      "previewTop": [
+        "h3.pf-subheading",
+        "div.pf-field.w-half",
+        "div.pf-field.w-half",
+        "hr.pf-divider",
+        "fieldset.pf-section",
+        "div.pf-field.w-full"
+      ]
+    },
+    "published": {
+      "status": "已发布",
+      "publicHref": "/f/family-day",
+      "slugDisabled": true
+    },
+    "publicDesktop": {
+      "info": {
+        "theme": "forest",
+        "primary": "#047857",
+        "borderTop": "rgb(4, 120, 87)",
+        "submitBg": "rgb(4, 120, 87)",
+        "submitLabel": "提交报名",
+        "bodyBg": "rgb(255, 255, 255)",
+        "h1": "亲子活动报名",
+        "subheadings": [
+          "基本信息"
+        ],
+        "dividers": 1,
+        "sections": [
+          {
+            "legend": "家长信息",
+            "desc": "请填写一位家长的联系方式",
+            "fields": [
+              "f_phone",
+              "f_email",
+              "f_consent"
+            ]
+          }
+        ],
+        "fields": [
+          {
+            "name": "f_child_name",
+            "cls": "pf-field w-half"
+          },
+          {
+            "name": "f_age",
+            "cls": "pf-field w-half"
+          },
+          {
+            "name": "f_phone",
+            "cls": "pf-field w-half"
+          },
+          {
+            "name": "f_email",
+            "cls": "pf-field w-half"
+          },
+          {
+            "name": "f_consent",
+            "cls": "pf-field w-full"
+          },
+          {
+            "name": "f_remark",
+            "cls": "pf-field w-full"
+          }
+        ],
+        "inlineStyles": 0
+      },
+      "boxes": [
+        {
+          "name": "f_child_name",
+          "label": "孩子姓名",
+          "x": 401,
+          "y": 310,
+          "w": 311
+        },
+        {
+          "name": "f_age",
+          "label": "年龄",
+          "x": 728,
+          "y": 310,
+          "w": 311
+        },
+        {
+          "name": "f_phone",
+          "label": "联系电话",
+          "x": 420,
+          "y": 497,
+          "w": 292
+        },
+        {
+          "name": "f_email",
+          "label": "电子邮箱",
+          "x": 728,
+          "y": 497,
+          "w": 292
+        },
+        {
+          "name": "f_consent",
+          "label": "我已阅读并同意《报名须知》",
+          "x": 420,
+          "y": 593,
+          "w": 600
+        },
+        {
+          "name": "f_remark",
+          "label": "备注",
+          "x": 401,
+          "y": 683,
+          "w": 638
+        }
+      ]
+    },
+    "publicMobile": {
+      "ratios": [
+        {
+          "name": "f_child_name",
+          "w": 320,
+          "gridW": 320,
+          "ratio": 1
+        },
+        {
+          "name": "f_age",
+          "w": 320,
+          "gridW": 320,
+          "ratio": 1
+        },
+        {
+          "name": "f_phone",
+          "w": 294,
+          "gridW": 294,
+          "ratio": 1
+        },
+        {
+          "name": "f_email",
+          "w": 294,
+          "gridW": 294,
+          "ratio": 1
+        },
+        {
+          "name": "f_consent",
+          "w": 294,
+          "gridW": 294,
+          "ratio": 1
+        },
+        {
+          "name": "f_remark",
+          "w": 320,
+          "gridW": 320,
+          "ratio": 1
+        }
+      ],
+      "scrollW": 390,
+      "innerW": 390,
+      "boxes": [
+        {
+          "name": "f_child_name",
+          "y": 254,
+          "w": 320
+        },
+        {
+          "name": "f_age",
+          "y": 350,
+          "w": 320
+        },
+        {
+          "name": "f_phone",
+          "y": 535,
+          "w": 294
+        },
+        {
+          "name": "f_email",
+          "y": 631,
+          "w": 294
+        },
+        {
+          "name": "f_consent",
+          "y": 726,
+          "w": 294
+        },
+        {
+          "name": "f_remark",
+          "y": 817,
+          "w": 320
+        }
+      ]
+    },
+    "submitted": {
+      "theme": "forest",
+      "heading": "提交成功",
+      "ref": "D78R4YVP5A",
+      "text": "亲子活动报名 提交成功 报名成功，感谢您的参与！ 参考编号 D78R4YVP5A 请妥善保存参考编号，以便后续查询。 返回表单列表"
+    },
+    "submissions": {
+      "rows": 1
+    }
+  },
+  "blockers": [],
+  "warnings": [],
+  "finishedAt": "2026-12-25T23:47:19.153Z",
+  "ok": true
+}

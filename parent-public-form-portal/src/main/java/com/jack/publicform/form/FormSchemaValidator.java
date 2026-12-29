@@ -17,8 +17,12 @@ import com.jack.publicform.i18n.Messages;
 import com.jack.publicform.model.FieldConstraints;
 import com.jack.publicform.model.FieldDef;
 import com.jack.publicform.model.FieldType;
+import com.jack.publicform.model.FieldWidth;
 import com.jack.publicform.model.FormSchema;
 import com.jack.publicform.model.FormSettings;
+import com.jack.publicform.model.FormTheme;
+import com.jack.publicform.model.LayoutBlock;
+import com.jack.publicform.model.LayoutBlockKind;
 
 /**
  * Validates and normalizes admin-authored form definitions so that all downstream
@@ -40,6 +44,15 @@ public class FormSchemaValidator {
     public static final int HELP_TEXT_MAX_LENGTH = 300;
     public static final int PATTERN_MAX_LENGTH = 200;
     public static final int OPTION_MAX_LENGTH = 80;
+    public static final int SUBHEADING_MAX_LENGTH = 120;
+    public static final int SECTION_TITLE_MAX_LENGTH = 120;
+    public static final int SECTION_DESCRIPTION_MAX_LENGTH = 300;
+    public static final int MAX_LAYOUT_BLOCKS = 80;
+    public static final int MAX_SECTIONS = 10;
+    public static final int MAX_SUBHEADINGS = 20;
+    public static final int MAX_DIVIDERS = 20;
+    public static final int IMAGE_TITLE_MAX_LENGTH = 120;
+    public static final int IMAGE_ALT_MAX_LENGTH = 120;
 
     private static final Pattern KEY_PATTERN = Pattern.compile("^[a-z][a-z0-9_]{0,39}$");
 
@@ -83,7 +96,17 @@ public class FormSchemaValidator {
         } else if (successMessage.length() > SUCCESS_MESSAGE_MAX_LENGTH) {
             errors.add(messages.get("schema.successMessageTooLong", Integer.toString(SUCCESS_MESSAGE_MAX_LENGTH)));
         }
-        FormSettings settings = new FormSettings(submitLabel, successMessage);
+        FormTheme theme = settingsIn == null || settingsIn.theme() == null
+                ? FormTheme.DEFAULT : settingsIn.theme();
+        String opensAt = normalizeTime(settingsIn == null ? null : settingsIn.opensAt(),
+                "schema.opensAtFormat", errors);
+        String closesAt = normalizeTime(settingsIn == null ? null : settingsIn.closesAt(),
+                "schema.closesAtFormat", errors);
+        if (opensAt != null && closesAt != null
+                && !FormSettings.parseTime(closesAt).isAfter(FormSettings.parseTime(opensAt))) {
+            errors.add(messages.get("schema.timeRangeInvalid"));
+        }
+        FormSettings settings = new FormSettings(submitLabel, successMessage, theme, opensAt, closesAt);
 
         FormSchema schemaIn = req.schema();
         List<FieldDef> fieldsIn = schemaIn == null ? List.of() : schemaIn.fields();
@@ -104,10 +127,166 @@ public class FormSchemaValidator {
             }
         }
 
+        List<LayoutBlock> layoutIn = schemaIn == null ? List.of() : schemaIn.layout();
+        List<LayoutBlock> layout;
+        if (layoutIn.isEmpty()) {
+            layout = normalized.stream().map(f -> LayoutBlock.field(f.key(), FieldWidth.FULL)).toList();
+        } else {
+            LayoutCollector collector = new LayoutCollector(errors, keys);
+            layout = collector.normalize(layoutIn, 0);
+            for (FieldDef field : normalized) {
+                if (!collector.seenKeys.contains(field.key())) {
+                    errors.add(messages.get("schema.layoutFieldMissing", field.key()));
+                }
+            }
+        }
+
         if (!errors.isEmpty()) {
             throw new SchemaValidationException(errors);
         }
-        return new ValidatedForm(title, description, settings, new FormSchema(List.copyOf(normalized)));
+        return new ValidatedForm(title, description, settings,
+                new FormSchema(List.copyOf(normalized), List.copyOf(layout)));
+    }
+
+    /**
+     * Validates the ordered layout tree. Every field must be referenced exactly once,
+     * presentation blocks are trimmed and size-limited, and SECTION may not nest.
+     */
+    private final class LayoutCollector {
+
+        private final List<String> errors;
+        private final Set<String> fieldKeys;
+        private final Set<String> seenKeys = new HashSet<>();
+        private int blockIndex;
+        private int sectionCount;
+        private int subheadingCount;
+        private int dividerCount;
+        private boolean blockLimitReported;
+
+        private LayoutCollector(List<String> errors, Set<String> fieldKeys) {
+            this.errors = errors;
+            this.fieldKeys = fieldKeys;
+        }
+
+        private List<LayoutBlock> normalize(List<LayoutBlock> blocks, int depth) {
+            List<LayoutBlock> out = new ArrayList<>();
+            for (LayoutBlock in : blocks) {
+                blockIndex++;
+                if (blockIndex > MAX_LAYOUT_BLOCKS) {
+                    if (!blockLimitReported) {
+                        errors.add(messages.get("schema.tooManyBlocks", Integer.toString(MAX_LAYOUT_BLOCKS)));
+                        blockLimitReported = true;
+                    }
+                    break;
+                }
+                String prefix = messages.get("schema.layoutBlockPrefix", Integer.toString(blockIndex));
+                if (in == null) {
+                    errors.add(messages.get("schema.layoutBlockRequired", prefix));
+                    continue;
+                }
+                LayoutBlockKind kind = in.kind();
+                if (kind == null) {
+                    errors.add(messages.get("schema.layoutKindInvalid", prefix));
+                    continue;
+                }
+                int before = errors.size();
+                switch (kind) {
+                    case FIELD -> {
+                        String key = clean(in.key());
+                        if (key.isEmpty()) {
+                            errors.add(messages.get("schema.layoutFieldKeyRequired", prefix));
+                        } else {
+                            if (!seenKeys.add(key)) {
+                                errors.add(messages.get("schema.layoutFieldDuplicate", prefix, key));
+                            }
+                            if (!fieldKeys.contains(key)) {
+                                errors.add(messages.get("schema.layoutFieldUnknown", prefix, key));
+                            }
+                        }
+                        if (errors.size() == before) {
+                            FieldWidth width = in.width() == null ? FieldWidth.FULL : in.width();
+                            out.add(LayoutBlock.field(key, width));
+                        }
+                    }
+                    case SUBHEADING -> {
+                        subheadingCount++;
+                        if (subheadingCount == MAX_SUBHEADINGS + 1) {
+                            errors.add(messages.get("schema.tooManySubheadings", Integer.toString(MAX_SUBHEADINGS)));
+                        }
+                        String title = clean(in.title());
+                        if (title.isEmpty()) {
+                            errors.add(messages.get("schema.subheadingRequired", prefix));
+                        } else if (title.length() > SUBHEADING_MAX_LENGTH) {
+                            errors.add(messages.get("schema.subheadingTooLong", prefix,
+                                    Integer.toString(SUBHEADING_MAX_LENGTH)));
+                        }
+                        if (errors.size() == before) {
+                            out.add(LayoutBlock.subheading(title));
+                        }
+                    }
+                    case DIVIDER -> {
+                        dividerCount++;
+                        if (dividerCount == MAX_DIVIDERS + 1) {
+                            errors.add(messages.get("schema.tooManyDividers", Integer.toString(MAX_DIVIDERS)));
+                        }
+                        out.add(LayoutBlock.divider());
+                    }
+                    case SECTION -> {
+                        if (depth > 0) {
+                            errors.add(messages.get("schema.sectionNested", prefix));
+                            continue;
+                        }
+                        sectionCount++;
+                        if (sectionCount == MAX_SECTIONS + 1) {
+                            errors.add(messages.get("schema.tooManySections", Integer.toString(MAX_SECTIONS)));
+                        }
+                        String title = clean(in.title());
+                        if (title.isEmpty()) {
+                            errors.add(messages.get("schema.sectionTitleRequired", prefix));
+                        } else if (title.length() > SECTION_TITLE_MAX_LENGTH) {
+                            errors.add(messages.get("schema.sectionTitleTooLong", prefix,
+                                    Integer.toString(SECTION_TITLE_MAX_LENGTH)));
+                        }
+                        String description = trimToNull(in.description());
+                        if (description != null && description.length() > SECTION_DESCRIPTION_MAX_LENGTH) {
+                            errors.add(messages.get("schema.sectionDescriptionTooLong", prefix,
+                                    Integer.toString(SECTION_DESCRIPTION_MAX_LENGTH)));
+                        }
+                        List<LayoutBlock> childrenIn = in.blocks();
+                        if (childrenIn.isEmpty()) {
+                            errors.add(messages.get("schema.sectionEmpty", prefix));
+                        }
+                        List<LayoutBlock> children = normalize(childrenIn, depth + 1);
+                        if (errors.size() == before) {
+                            out.add(LayoutBlock.section(title, description, children));
+                        }
+                    }
+                    case IMAGE -> {
+                        String src = trimToNull(in.image());
+                        if (src == null) {
+                            errors.add(messages.get("schema.imageRequired", prefix));
+                        } else if (!FormPatterns.UPLOAD_URL_PATTERN.matcher(src).matches()) {
+                            errors.add(messages.get("schema.imageInvalid", prefix));
+                        }
+                        String title = trimToNull(in.title());
+                        if (title != null && title.length() > IMAGE_TITLE_MAX_LENGTH) {
+                            errors.add(messages.get("schema.imageTitleTooLong", prefix,
+                                    Integer.toString(IMAGE_TITLE_MAX_LENGTH)));
+                        }
+                        String alt = trimToNull(in.alt());
+                        if (alt != null && alt.length() > IMAGE_ALT_MAX_LENGTH) {
+                            errors.add(messages.get("schema.imageAltTooLong", prefix,
+                                    Integer.toString(IMAGE_ALT_MAX_LENGTH)));
+                        }
+                        FieldWidth width = in.width() == null ? FieldWidth.FULL : in.width();
+                        if (errors.size() == before) {
+                            out.add(LayoutBlock.image(width, src, title, alt));
+                        }
+                    }
+                }
+            }
+            return out;
+        }
     }
 
     private FieldDef validateField(FieldDef in, int index, Set<String> keys, List<String> errors) {
@@ -317,6 +496,18 @@ public class FormSchemaValidator {
             errors.add(messages.get("schema.dateInvalid", id, what));
             return null;
         }
+    }
+
+    private String normalizeTime(String raw, String formatErrorKey, List<String> errors) {
+        String value = trimToNull(raw);
+        if (value == null) {
+            return null;
+        }
+        if (FormSettings.parseTime(value) == null) {
+            errors.add(messages.get(formatErrorKey));
+            return null;
+        }
+        return value;
     }
 
     static String canonicalDecimal(BigDecimal value) {

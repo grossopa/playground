@@ -19,6 +19,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 import com.jack.publicform.form.FormRequest;
 import com.jack.publicform.model.FieldConstraints;
@@ -126,6 +127,13 @@ abstract class IntegrationTestSupport {
     }
 
     protected MockHttpServletRequestBuilder asAdmin(AdminClient admin, MockHttpServletRequestBuilder builder) {
+        return builder.session(admin.session())
+                .cookie(admin.csrfCookie())
+                .header("X-XSRF-TOKEN", admin.csrfRaw());
+    }
+
+    protected MockMultipartHttpServletRequestBuilder asAdmin(AdminClient admin,
+                                                             MockMultipartHttpServletRequestBuilder builder) {
         return builder.session(admin.session())
                 .cookie(admin.csrfCookie())
                 .header("X-XSRF-TOKEN", admin.csrfRaw());

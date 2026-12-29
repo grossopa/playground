@@ -62,7 +62,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/favicon.svg", "/robots.txt").permitAll()
-                        .requestMatchers("/", "/f/**", "/error").permitAll()
+                        .requestMatchers("/", "/f/**", "/uploads/**", "/error").permitAll()
                         .requestMatchers("/admin/login").permitAll()
                         .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())

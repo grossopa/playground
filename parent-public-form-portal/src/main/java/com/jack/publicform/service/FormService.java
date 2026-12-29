@@ -85,6 +85,9 @@ public class FormService {
     @Transactional
     public FormDefinition update(String id, FormRequest request, String actor, String ipHash) {
         FormDefinition existing = requireForm(id);
+        if (request.version() != null && request.version() != existing.version()) {
+            throw versionConflict();
+        }
         FormSchemaValidator.ValidatedForm validated = schemaValidator.validate(request);
         String slug = existing.slug();
         String requestedSlug = normalizeSlugInput(request.slug());
@@ -100,7 +103,9 @@ public class FormService {
                 existing.id(), slug, validated.title(), validated.description(), existing.status(),
                 validated.schema(), validated.settings(), existing.version() + 1, existing.createdBy(),
                 existing.createdAt(), now, existing.publishedAt(), existing.closedAt());
-        forms.update(updated);
+        if (!forms.update(updated, existing.version())) {
+            throw versionConflict();
+        }
         audit.record(actor, "FORM_UPDATED", "form", id, "version=" + updated.version() + " slug=" + slug, ipHash);
         return updated;
     }
@@ -146,7 +151,9 @@ public class FormService {
         if (submissions.countByFormId(id) > 0) {
             throw ApiException.conflict(messages.get("api.form.hasSubmissions"));
         }
-        forms.deleteById(id);
+        if (!forms.deleteDraft(id, existing.version())) {
+            throw versionConflict();
+        }
         audit.record(actor, "FORM_DELETED", "form", id,
                 "slug=" + existing.slug() + " title=" + existing.title(), ipHash);
     }
@@ -155,13 +162,19 @@ public class FormService {
         return forms.findById(id).orElseThrow(() -> ApiException.notFound(messages.get("api.form.notFound")));
     }
 
+    private ApiException versionConflict() {
+        return ApiException.conflict(messages.get("api.form.versionConflict"));
+    }
+
     private FormDefinition applyTransition(FormDefinition f, FormStatus status, OffsetDateTime now,
                                            OffsetDateTime publishedAt, OffsetDateTime closedAt,
                                            String auditAction, String actor, String ipHash) {
         FormDefinition updated = new FormDefinition(f.id(), f.slug(), f.title(), f.description(), status,
                 f.schema(), f.settings(), f.version() + 1, f.createdBy(), f.createdAt(), now,
                 publishedAt, closedAt);
-        forms.update(updated);
+        if (!forms.update(updated, f.version())) {
+            throw versionConflict();
+        }
         audit.record(actor, auditAction, "form", updated.id(), "slug=" + updated.slug(), ipHash);
         return updated;
     }

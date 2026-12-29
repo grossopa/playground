@@ -15,7 +15,12 @@ spring:
       schema-locations: classpath:schema.sql
   servlet:
     multipart:
-      enabled: false
+      enabled: true
+      # The 5 MB per-image limit is enforced by AdminUploadController (JSON 413). The Servlet
+      # limits sit at the 6 MB request cap enforced earlier by ApiRequestGuardFilter, so Tomcat
+      # parses every request that reaches MVC and oversized uploads never hit its HTML error page.
+      max-file-size: 6MB
+      max-request-size: 6MB
   thymeleaf:
     cache: true
   messages:
@@ -55,6 +60,12 @@ server:
     max-parameter-count: 100
 
 portal:
+  # Time zone used to evaluate form opening/closing windows (empty = JVM default zone).
+  time-zone: ${PORTAL_TIME_ZONE:}
+  upload:
+    # Original uploaded title images (PNG/JPEG/WebP, max 5 MB each). In the container this lives
+    # under /app/data/uploads, inside the same portal-data volume as the H2 database.
+    dir: ${PORTAL_UPLOAD_DIR:./data/uploads}
   admin:
     username: ${PORTAL_ADMIN_USERNAME:admin}
     display-name: ${PORTAL_ADMIN_DISPLAY_NAME:系统管理员}

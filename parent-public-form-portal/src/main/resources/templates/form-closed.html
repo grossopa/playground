@@ -7,7 +7,7 @@
 <body class="public-body">
 <div th:replace="~{fragments :: publicHeader('')}"></div>
 <main class="container public-main narrow">
-    <article class="form-card center-card">
+    <article class="form-card center-card" th:attr="data-theme=${form.settings().theme().cssId()}">
         <p class="simple-code" th:text="#{closed.label}">已关闭</p>
         <h1 th:text="${form.title()}">表单标题</h1>
         <p class="muted" th:text="#{closed.message}">该表单已停止收集，感谢您的关注。</p>

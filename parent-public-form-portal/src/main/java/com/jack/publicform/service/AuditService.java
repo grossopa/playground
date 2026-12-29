@@ -8,6 +8,8 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.jack.publicform.model.AuditEntry;
 import com.jack.publicform.repo.AuditRepository;
@@ -25,6 +27,9 @@ public class AuditService {
         this.clock = clock;
     }
 
+    // REQUIRES_NEW: a failed audit insert must not poison the caller's transaction (PostgreSQL
+    // aborts the whole transaction on any statement error), and audit rows must not roll back with it.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(String actor, String action, String targetType, String targetId, String detail, String ipHash) {
         try {
             repository.insert(new AuditEntry(

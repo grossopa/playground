@@ -253,7 +253,8 @@ class I18nFlowTest extends IntegrationTestSupport {
         String builderHtml = html(builder);
         assertThat(builderHtml).contains("<html lang=\"en\"", "<title>Edit form · Form Admin</title>",
                 "Basic information", "Form title", "URL path", "Submit button label", "Success message",
-                "Fields", "Add field", "Field settings", "No fields yet", "e.g. Event registration");
+                "Form structure", "Add field", "Field &amp; element settings", "No fields or layout elements yet",
+                "Live preview", "Desktop", "Mobile", "e.g. Event registration");
         assertThat(builderHtml).doesNotContain("新建表单", "基本信息", "添加字段");
         assertThat(builderHtml).contains("<option value=\"TEXT\">Single-line text</option>",
                 "<option value=\"SELECT\">Dropdown</option>",

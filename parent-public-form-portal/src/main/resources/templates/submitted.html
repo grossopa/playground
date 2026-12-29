@@ -7,7 +7,7 @@
 <body class="public-body">
 <div th:replace="~{fragments :: publicHeader(${reference != null ? '&ref=' + reference : ''})}"></div>
 <main class="container public-main narrow">
-    <article class="form-card center-card">
+    <article class="form-card center-card" th:attr="data-theme=${form.settings().theme().cssId()}">
         <div class="success-mark" aria-hidden="true">
             <svg viewBox="0 0 48 48" width="56" height="56" focusable="false">
                 <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="3"></circle>

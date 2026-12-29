@@ -1,0 +1,33 @@
+PASS  GET /admin/login via WAF           200
+PASS  POST /admin/login via WAF          303
+PASS  XSRF-TOKEN cookie present          len=36
+PASS  not-image upload -> 400            400
+PASS  not-image JSON body                {"message":"仅支持 PNG、JPEG、WebP 图片"}
+PASS  banner-large.png upload -> 201     201
+PASS  banner content-type json           application/json
+PASS  banner JSON size=418926 image/png + url /uploads/5127f61d-4d1d-47b1-9dab-6c1ad5559c3e.png
+PASS  anonymous GET uploaded image via WAF 200
+PASS  GET content-type                   image/png
+PASS  GET content-length                 418926
+PASS  GET cache-control                  max-age=31536000, public, immutable
+PASS  GET x-content-type-options         nosniff
+PASS  GET sha256 equals original fixture d371723b23e9c7af9ebf9872a6a8fcb4f8b82469a2c286dcebdb2349ea065f37
+PASS  container file sha256 equals fixture d371723b23e9c7af9ebf9872a6a8fcb4f8b82469a2c286dcebdb2349ea065f37
+PASS  create form with IMAGE block -> 201 201
+PASS  publish form -> 200                200
+PASS  anonymous GET /f/waf-upload-image-1798505244 via WAF 200
+PASS  public page renders figure + img + caption/alt pf-image w-half, src=/uploads/5127f61d-4d1d-47b1-9dab-6c1ad5559c3e.png
+PASS  5MB exact upload via WAF -> 201    201
+PASS  5MB+1 upload via WAF -> 413        413
+PASS  5MB+1 json ctype                   application/json
+PASS  5MB+1 body                         {"message":"图片不能超过 5 MB"}
+PASS  5.5MB oversize via WAF -> 413      413
+PASS  5.5MB json ctype                   application/json
+PASS  5.5MB body                         {"message":"图片不能超过 5 MB"}
+INFO  6.5MB via WAF: status=[413] ctype=[application/json;charset=UTF-8] body=[{"message":"图片不能超过 5 MB"}]
+PASS  6.5MB over 6MB cap via WAF -> 413  413
+PASS  6.5MB body                         {"message":"图片不能超过 5 MB"}
+PASS  JSON POST to upload via WAF -> 415 415
+PASS  JSON POST body                     {"message":"请使用 multipart/form-data 上传图片"}
+PASS  chunked client request via nginx -> 201 201
+TOTAL PASS=31 FAIL=0

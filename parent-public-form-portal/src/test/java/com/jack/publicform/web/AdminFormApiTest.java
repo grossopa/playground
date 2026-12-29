@@ -8,10 +8,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -19,10 +21,15 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.jack.publicform.model.FieldType;
 import com.jack.publicform.model.FormDefinition;
+import com.jack.publicform.model.FormStatus;
+import com.jack.publicform.repo.FormRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class AdminFormApiTest extends IntegrationTestSupport {
+
+    @Autowired
+    private FormRepository formRepository;
 
     private static final String FORM_JSON = """
             {
@@ -41,6 +48,10 @@ class AdminFormApiTest extends IntegrationTestSupport {
 
     private static String jsonWithSlug(String slug) {
         return FORM_JSON.replace("\"slug\": \"\"", "\"slug\": \"" + slug + "\"");
+    }
+
+    private static String withVersion(String json, int version) {
+        return json.replaceFirst("\\{", "{\"version\": " + version + ",");
     }
 
     private String createForm(AdminClient admin, String json) throws Exception {
@@ -203,6 +214,51 @@ class AdminFormApiTest extends IntegrationTestSupport {
 
         assertThat(auditActions()).contains("FORM_CREATED", "FORM_UPDATED", "FORM_PUBLISHED", "FORM_CLOSED",
                 "FORM_REOPENED");
+    }
+
+    @Test
+    void updateWithStaleVersionIsRejectedWithConflict() throws Exception {
+        AdminClient admin = loginAsAdmin();
+        String id = createForm(admin, FORM_JSON);
+
+        mockMvc.perform(asAdmin(admin, put("/api/admin/forms/" + id)
+                        .contentType(MediaType.APPLICATION_JSON).content(withVersion(FORM_JSON, 1))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2));
+
+        // Another editor still holding version 1 must not overwrite the newer revision.
+        mockMvc.perform(asAdmin(admin, put("/api/admin/forms/" + id)
+                        .contentType(MediaType.APPLICATION_JSON).content(withVersion(FORM_JSON, 1))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("表单已被其他人修改，请刷新页面后重试"));
+        assertThat(formService.findById(id).orElseThrow().version()).isEqualTo(2);
+
+        mockMvc.perform(asAdmin(admin, put("/api/admin/forms/" + id)
+                        .contentType(MediaType.APPLICATION_JSON).content(withVersion(FORM_JSON, 2))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(3));
+        assertThat(auditDetails("FORM_UPDATED")).hasSize(2);
+    }
+
+    @Test
+    void concurrentUpdatesFromTheSameSnapshotCannotOverwriteEachOther() {
+        FormDefinition draft = createDraft("race-form", "并发测试",
+                List.of(field("name", FieldType.TEXT, "姓名", true)));
+        OffsetDateTime now = OffsetDateTime.now();
+        FormDefinition first = new FormDefinition(draft.id(), draft.slug(), "第一次保存", draft.description(),
+                FormStatus.DRAFT, draft.schema(), draft.settings(), 2, draft.createdBy(), draft.createdAt(),
+                now, null, null);
+        FormDefinition second = new FormDefinition(draft.id(), draft.slug(), "第二次保存", draft.description(),
+                FormStatus.DRAFT, draft.schema(), draft.settings(), 2, draft.createdBy(), draft.createdAt(),
+                now, null, null);
+
+        assertThat(formRepository.update(first, 1)).isTrue();
+        assertThat(formRepository.update(second, 1)).isFalse();
+        assertThat(formRepository.deleteDraft(draft.id(), 1)).isFalse();
+
+        FormDefinition stored = formRepository.findById(draft.id()).orElseThrow();
+        assertThat(stored.title()).isEqualTo("第一次保存");
+        assertThat(stored.version()).isEqualTo(2);
     }
 
     @Test

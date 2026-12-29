@@ -31,7 +31,8 @@ class AntiSpamServiceTest {
                         5, Duration.ofMinutes(1),
                         15, Duration.ofMinutes(5),
                         5, Duration.ofMinutes(10),
-                        DataSize.ofKilobytes(64)));
+                        DataSize.ofKilobytes(64)),
+                new PortalProperties.Upload("./data/uploads"));
         antiSpam = new AntiSpamService(new HmacService(properties), clock, properties);
     }
 

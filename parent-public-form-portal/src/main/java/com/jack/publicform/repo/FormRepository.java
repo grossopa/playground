@@ -53,13 +53,13 @@ public class FormRepository {
                 .update();
     }
 
-    public void update(FormDefinition f) {
-        jdbc.sql("""
+    public boolean update(FormDefinition f, int expectedVersion) {
+        int rows = jdbc.sql("""
                 UPDATE form_def
                    SET slug = :slug, title = :title, description = :description, status = :status,
                        schema_json = :schemaJson, settings_json = :settingsJson, version = :version,
                        updated_at = :updatedAt, published_at = :publishedAt, closed_at = :closedAt
-                 WHERE id = :id
+                 WHERE id = :id AND version = :expectedVersion
                 """)
                 .param("id", f.id())
                 .param("slug", f.slug())
@@ -72,7 +72,9 @@ public class FormRepository {
                 .param("updatedAt", f.updatedAt())
                 .param("publishedAt", f.publishedAt())
                 .param("closedAt", f.closedAt())
+                .param("expectedVersion", expectedVersion)
                 .update();
+        return rows == 1;
     }
 
     public Optional<FormDefinition> findById(String id) {
@@ -108,8 +110,12 @@ public class FormRepository {
                 .single() > 0;
     }
 
-    public void deleteById(String id) {
-        jdbc.sql("DELETE FROM form_def WHERE id = :id").param("id", id).update();
+    public boolean deleteDraft(String id, int version) {
+        int rows = jdbc.sql("DELETE FROM form_def WHERE id = :id AND status = 'DRAFT' AND version = :version")
+                .param("id", id)
+                .param("version", version)
+                .update();
+        return rows == 1;
     }
 
     private FormDefinition map(ResultSet rs) throws SQLException {

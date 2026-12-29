@@ -1,0 +1,404 @@
+{
+  "startedAt": "2026-12-29T00:02:35.249Z",
+  "baseUrl": "http://127.0.0.1:18081",
+  "fixture": {
+    "banner": "/tmp/pfp-image-e2e/banner-large.png",
+    "bytes": 418926,
+    "sha256": "d371723b23e9c7af9ebf9872a6a8fcb4f8b82469a2c286dcebdb2349ea065f37",
+    "dims": [
+      2880,
+      1040
+    ],
+    "oversize": "/tmp/pfp-image-e2e/oversize.png",
+    "oversizeBytes": 5767168
+  },
+  "steps": [
+    {
+      "name": "admin login",
+      "detail": {
+        "landedOn": "/admin"
+      }
+    },
+    {
+      "name": "new form page has image controls",
+      "detail": {
+        "addImageLabel": "标题图片",
+        "formHidden": true,
+        "accept": "image/png,image/jpeg,image/webp",
+        "statusText": "尚未选择图片",
+        "fileLabel": "选择图片 *",
+        "hint": "支持 PNG、JPEG、WebP，单张不超过 5 MB；按原图上传、不压缩，尺寸与质量由你决定。",
+        "widthOptions": [
+          "FULL:整行",
+          "HALF:半行（一行 2 个）",
+          "THIRD:三分之一行（一行 3 个）"
+        ]
+      }
+    },
+    {
+      "name": "image block added to layout and preview",
+      "detail": {
+        "formVisible": true,
+        "items": [
+          {
+            "name": "姓名",
+            "meta": "单行文本 · parent_name · 必填",
+            "icon": "1",
+            "iconClass": "field-num"
+          },
+          {
+            "name": "（未命名图片）",
+            "meta": "标题图片",
+            "icon": "▧",
+            "iconClass": "field-num layout-icon kind-image"
+          }
+        ],
+        "previewFigures": [
+          {
+            "cls": "pf-image w-full",
+            "placeholder": "尚未选择图片",
+            "hasImg": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "non-image file rejected client-side",
+      "detail": {
+        "uploadRequests": 0,
+        "cls": "alert error",
+        "text": "仅支持 PNG、JPEG、WebP 图片",
+        "inputValue": "",
+        "thumbHidden": true,
+        "statusText": "尚未选择图片"
+      }
+    },
+    {
+      "name": "oversize file rejected client-side",
+      "detail": {
+        "uploadRequests": 0,
+        "fileBytes": 5767168,
+        "cls": "alert error",
+        "text": "图片不能超过 5 MB",
+        "inputValue": "",
+        "thumbHidden": true,
+        "stillPlaceholder": true
+      }
+    },
+    {
+      "name": "original PNG uploaded to /api/admin/uploads and shown",
+      "detail": {
+        "uploadUrl": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+        "uploadStatus": 201,
+        "expectedKb": 409,
+        "diskShaMatchesSource": true,
+        "thumbPath": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+        "thumbNatural": [
+          2880,
+          1040
+        ],
+        "thumbVisible": true,
+        "status": "已上传：约 409 KB",
+        "alertHidden": true,
+        "previewCls": "pf-image w-full",
+        "previewPath": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+        "previewNatural": [
+          2880,
+          1040
+        ],
+        "previewPlaceholder": false,
+        "inputValue": ""
+      }
+    },
+    {
+      "name": "title/alt/width synced live",
+      "detail": {
+        "itemName": "春季亲子活动横幅",
+        "itemMeta": "标题图片 · 半行",
+        "previewCls": "pf-image w-half",
+        "previewAlt": "孩子们在草地上放风筝",
+        "previewCaption": "春季亲子活动横幅",
+        "widthValue": "HALF"
+      }
+    },
+    {
+      "name": "saved form payload (URL only)",
+      "detail": {
+        "formId": "d1486aab-98f4-4338-a09a-92a0143cba55",
+        "bytes": 613,
+        "contentType": "application/json",
+        "imageUrl": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+        "containsDataUri": false
+      }
+    },
+    {
+      "name": "reloaded editor round-trip",
+      "detail": {
+        "heading": "编辑表单",
+        "status": "草稿",
+        "block": {
+          "width": "HALF",
+          "title": "春季亲子活动横幅",
+          "alt": "孩子们在草地上放风筝",
+          "image": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png"
+        },
+        "selectedTitle": "春季亲子活动横幅",
+        "selectedAlt": "孩子们在草地上放风筝",
+        "selectedWidth": "HALF",
+        "thumbPath": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+        "thumbVisible": true,
+        "statusText": "已上传",
+        "itemName": "春季亲子活动横幅",
+        "itemMeta": "标题图片 · 半行",
+        "previewHasImg": true,
+        "previewImgPath": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png"
+      }
+    },
+    {
+      "name": "published form",
+      "detail": {
+        "publicHref": "/f/spring-family"
+      }
+    },
+    {
+      "name": "GET /uploads serves original bytes untouched",
+      "detail": {
+        "url": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+        "status": 200,
+        "contentType": "image/png",
+        "contentLength": "418926",
+        "cacheControl": "max-age=31536000, public, immutable",
+        "nosniff": "nosniff",
+        "sha256": "d371723b23e9c7af9ebf9872a6a8fcb4f8b82469a2c286dcebdb2349ea065f37",
+        "matchesSource": true
+      }
+    },
+    {
+      "name": "public page renders image block (desktop)",
+      "detail": {
+        "figClass": "pf-image w-half",
+        "srcAttr": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+        "alt": "孩子们在草地上放风筝",
+        "caption": "春季亲子活动横幅",
+        "naturalWidth": 2880,
+        "naturalHeight": 1040,
+        "renderedWidth": 311,
+        "renderedHeight": 112,
+        "figureWidthRatio": 0.49,
+        "gridColumn": "span 3",
+        "borderRadius": "12px",
+        "hasField": true,
+        "noHorizontalOverflow": true
+      }
+    },
+    {
+      "name": "public page mobile image collapses to one column",
+      "detail": {
+        "figureWidthRatio": 1,
+        "gridColumn": "span 6",
+        "imgWidth": 320,
+        "scrollWidth": 390,
+        "innerWidth": 390
+      }
+    },
+    {
+      "name": "upload dir holds exactly the one accepted file",
+      "detail": {
+        "files": [
+          "02e5fe3f-6b63-4e8e-9e07-727b67371605.png"
+        ]
+      }
+    },
+    {
+      "name": "server rejects image block without image",
+      "detail": {
+        "cls": "alert error",
+        "text": "表单配置校验失败 布局元素 #2：请选择图片"
+      }
+    }
+  ],
+  "screenshots": [
+    "titleimage-01-builder-image.png",
+    "titleimage-02-public-desktop.png",
+    "titleimage-03-public-mobile.png",
+    "titleimage-04-builder-empty-image-error.png"
+  ],
+  "checks": {
+    "initialControls": {
+      "addImageLabel": "标题图片",
+      "formHidden": true,
+      "accept": "image/png,image/jpeg,image/webp",
+      "statusText": "尚未选择图片",
+      "fileLabel": "选择图片 *",
+      "hint": "支持 PNG、JPEG、WebP，单张不超过 5 MB；按原图上传、不压缩，尺寸与质量由你决定。",
+      "widthOptions": [
+        "FULL:整行",
+        "HALF:半行（一行 2 个）",
+        "THIRD:三分之一行（一行 3 个）"
+      ]
+    },
+    "afterAdd": {
+      "formVisible": true,
+      "items": [
+        {
+          "name": "姓名",
+          "meta": "单行文本 · parent_name · 必填",
+          "icon": "1",
+          "iconClass": "field-num"
+        },
+        {
+          "name": "（未命名图片）",
+          "meta": "标题图片",
+          "icon": "▧",
+          "iconClass": "field-num layout-icon kind-image"
+        }
+      ],
+      "previewFigures": [
+        {
+          "cls": "pf-image w-full",
+          "placeholder": "尚未选择图片",
+          "hasImg": false
+        }
+      ]
+    },
+    "typeError": {
+      "uploadRequests": 0,
+      "cls": "alert error",
+      "text": "仅支持 PNG、JPEG、WebP 图片",
+      "inputValue": "",
+      "thumbHidden": true,
+      "statusText": "尚未选择图片"
+    },
+    "sizeError": {
+      "uploadRequests": 0,
+      "fileBytes": 5767168,
+      "cls": "alert error",
+      "text": "图片不能超过 5 MB",
+      "inputValue": "",
+      "thumbHidden": true,
+      "stillPlaceholder": true
+    },
+    "upload": {
+      "response": {
+        "status": 201,
+        "body": {
+          "url": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+          "size": 418926,
+          "contentType": "image/png"
+        }
+      },
+      "request": {
+        "contentType": "multipart/form-data; boundary=----WebKitFormBoundary1D95pht7weXQOxXh",
+        "xxsrfHeader": true,
+        "postDataBytes": null
+      },
+      "disk": {
+        "dir": "/tmp/pfp-image-e2e/uploads",
+        "file": "02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+        "bytes": 418926,
+        "sha256": "d371723b23e9c7af9ebf9872a6a8fcb4f8b82469a2c286dcebdb2349ea065f37",
+        "matchesSource": true
+      }
+    },
+    "imageState": {
+      "thumbPath": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+      "thumbNatural": [
+        2880,
+        1040
+      ],
+      "thumbVisible": true,
+      "status": "已上传：约 409 KB",
+      "alertHidden": true,
+      "previewCls": "pf-image w-full",
+      "previewPath": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+      "previewNatural": [
+        2880,
+        1040
+      ],
+      "previewPlaceholder": false,
+      "inputValue": ""
+    },
+    "editorState": {
+      "itemName": "春季亲子活动横幅",
+      "itemMeta": "标题图片 · 半行",
+      "previewCls": "pf-image w-half",
+      "previewAlt": "孩子们在草地上放风筝",
+      "previewCaption": "春季亲子活动横幅",
+      "widthValue": "HALF"
+    },
+    "savePayload": {
+      "formId": "d1486aab-98f4-4338-a09a-92a0143cba55",
+      "bytes": 613,
+      "contentType": "application/json",
+      "imageUrl": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+      "containsDataUri": false
+    },
+    "reloaded": {
+      "heading": "编辑表单",
+      "status": "草稿",
+      "block": {
+        "width": "HALF",
+        "title": "春季亲子活动横幅",
+        "alt": "孩子们在草地上放风筝",
+        "image": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png"
+      },
+      "selectedTitle": "春季亲子活动横幅",
+      "selectedAlt": "孩子们在草地上放风筝",
+      "selectedWidth": "HALF",
+      "thumbPath": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+      "thumbVisible": true,
+      "statusText": "已上传",
+      "itemName": "春季亲子活动横幅",
+      "itemMeta": "标题图片 · 半行",
+      "previewHasImg": true,
+      "previewImgPath": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png"
+    },
+    "servedIdentity": {
+      "url": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+      "status": 200,
+      "contentType": "image/png",
+      "contentLength": "418926",
+      "cacheControl": "max-age=31536000, public, immutable",
+      "nosniff": "nosniff",
+      "sha256": "d371723b23e9c7af9ebf9872a6a8fcb4f8b82469a2c286dcebdb2349ea065f37",
+      "matchesSource": true
+    },
+    "publicDesktop": {
+      "figClass": "pf-image w-half",
+      "srcAttr": "/uploads/02e5fe3f-6b63-4e8e-9e07-727b67371605.png",
+      "alt": "孩子们在草地上放风筝",
+      "caption": "春季亲子活动横幅",
+      "naturalWidth": 2880,
+      "naturalHeight": 1040,
+      "renderedWidth": 311,
+      "renderedHeight": 112,
+      "figureWidthRatio": 0.49,
+      "gridColumn": "span 3",
+      "borderRadius": "12px",
+      "hasField": true,
+      "noHorizontalOverflow": true
+    },
+    "publicMobile": {
+      "figureWidthRatio": 1,
+      "gridColumn": "span 6",
+      "imgWidth": 320,
+      "scrollWidth": 390,
+      "innerWidth": 390
+    },
+    "diskFiles": [
+      "02e5fe3f-6b63-4e8e-9e07-727b67371605.png"
+    ],
+    "emptyImageError": {
+      "cls": "alert error",
+      "text": "表单配置校验失败 布局元素 #2：请选择图片"
+    }
+  },
+  "expectedRejections": [
+    "admin http 400: POST /api/admin/forms",
+    "admin console.error: Failed to load resource: the server responded with a status of 400 ()"
+  ],
+  "finishedAt": "2026-12-29T00:02:42.603Z",
+  "blockers": [],
+  "warnings": [],
+  "ok": true
+}

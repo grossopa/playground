@@ -1,6 +1,7 @@
 package com.jack.publicform.web;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -14,8 +15,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.jack.publicform.form.FormTiming;
 import com.jack.publicform.form.SubmissionValidator;
 import com.jack.publicform.i18n.Messages;
+import com.jack.publicform.model.FormAvailability;
 import com.jack.publicform.model.FormDefinition;
 import com.jack.publicform.model.FormStatus;
 import com.jack.publicform.model.FormSubmission;
@@ -38,27 +41,36 @@ public class PublicFormController {
     public static final String HP_FIELD = "_hp";
     public static final String TOKEN_FIELD = "_ft";
 
+    public record PortalForm(FormDefinition form, FormAvailability availability, String windowText) {
+    }
+
     private final FormService forms;
     private final SubmissionService submissions;
     private final SubmissionValidator validator;
     private final AntiSpamService antiSpam;
     private final IpHasher ipHasher;
     private final Messages messages;
+    private final FormTiming timing;
 
     public PublicFormController(FormService forms, SubmissionService submissions,
                                 SubmissionValidator validator, AntiSpamService antiSpam, IpHasher ipHasher,
-                                Messages messages) {
+                                Messages messages, FormTiming timing) {
         this.forms = forms;
         this.submissions = submissions;
         this.validator = validator;
         this.antiSpam = antiSpam;
         this.ipHasher = ipHasher;
         this.messages = messages;
+        this.timing = timing;
     }
 
     @GetMapping("/")
     public String index(Model model) {
-        model.addAttribute("forms", forms.listPublished());
+        List<PortalForm> rows = forms.listPublished().stream()
+                .map(form -> new PortalForm(form, timing.availability(form.settings()),
+                        timing.windowText(form.settings())))
+                .toList();
+        model.addAttribute("forms", rows);
         return "index";
     }
 
@@ -71,6 +83,10 @@ public class PublicFormController {
         if (form.status() == FormStatus.CLOSED) {
             model.addAttribute("form", form);
             return "form-closed";
+        }
+        FormAvailability availability = timing.availability(form.settings());
+        if (availability != FormAvailability.AVAILABLE) {
+            return renderUnavailable(model, form, availability);
         }
         renderForm(model, form, antiSpam.issueToken(form.id()), Map.of(), Map.of(), null);
         return "form";
@@ -87,6 +103,11 @@ public class PublicFormController {
             response.setStatus(409);
             model.addAttribute("form", form);
             return "form-closed";
+        }
+        FormAvailability availability = timing.availability(form.settings());
+        if (availability != FormAvailability.AVAILABLE) {
+            response.setStatus(409);
+            return renderUnavailable(model, form, availability);
         }
 
         String ipHash = ipHasher.hash(ClientInfo.ip(request));
@@ -154,12 +175,25 @@ public class PublicFormController {
         return "submitted";
     }
 
+    private String renderUnavailable(Model model, FormDefinition form, FormAvailability availability) {
+        model.addAttribute("form", form);
+        model.addAttribute("availability", availability);
+        model.addAttribute("statusLabel", messages.get(availability == FormAvailability.NOT_OPEN
+                ? "availability.notOpen" : "availability.expired"));
+        model.addAttribute("opensAtText", timing.format(form.settings().opensAt()));
+        model.addAttribute("closesAtText", timing.format(form.settings().closesAt()));
+        model.addAttribute("timeZoneLabel", timing.displayZone());
+        return "form-unavailable";
+    }
+
     private void renderForm(Model model, FormDefinition form, String token,
                             Map<String, Object> values, Map<String, String> errors,
                             String formError) {
         model.addAttribute("form", form);
         model.addAttribute("schema", form.schema());
         model.addAttribute("settings", form.settings());
+        model.addAttribute("layout", form.schema().effectiveLayout());
+        model.addAttribute("fieldMap", form.schema().fieldMap());
         model.addAttribute("formToken", token);
         model.addAttribute("values", values);
         model.addAttribute("errors", errors);

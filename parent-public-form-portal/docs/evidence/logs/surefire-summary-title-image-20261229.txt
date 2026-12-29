@@ -1,0 +1,23 @@
+# Surefire per-class summary (mvn -B test, 2026-12-29; title image block: IMAGE layout block, data URI, client compression, validation)
+com.jack.publicform.form.FormSchemaValidatorTest        tests=22 failures=0 errors=0
+com.jack.publicform.form.FormTimingTest                 tests=5 failures=0 errors=0
+com.jack.publicform.form.SubmissionValidatorTest        tests=18 failures=0 errors=0
+com.jack.publicform.i18n.MessageBundleTest              tests=5 failures=0 errors=0
+com.jack.publicform.security.AntiSpamServiceTest        tests=6 failures=0 errors=0
+com.jack.publicform.security.RateLimitServiceTest       tests=5 failures=0 errors=0
+com.jack.publicform.service.CsvExporterTest             tests=5 failures=0 errors=0
+com.jack.publicform.web.AdminFormApiTest                tests=12 failures=0 errors=0
+com.jack.publicform.web.AdminPagesTest                  tests=5 failures=0 errors=0
+com.jack.publicform.web.AdminTimeZoneFlowTest           tests=1 failures=0 errors=0
+com.jack.publicform.web.AuditFailureFlowTest            tests=1 failures=0 errors=0
+com.jack.publicform.web.AuditIsolationFlowTest          tests=1 failures=0 errors=0
+com.jack.publicform.web.AuthFlowTest                    tests=7 failures=0 errors=0
+com.jack.publicform.web.FormTimeWindowFlowTest          tests=6 failures=0 errors=0
+com.jack.publicform.web.I18nFlowTest                    tests=6 failures=0 errors=0
+com.jack.publicform.web.I18nHttpTest                    tests=2 failures=0 errors=0
+com.jack.publicform.web.LayoutThemeFlowTest             tests=6 failures=0 errors=0
+com.jack.publicform.web.PublicFormFlowTest              tests=13 failures=0 errors=0
+com.jack.publicform.web.RateLimitAndAntiSpamFlowTest    tests=4 failures=0 errors=0
+com.jack.publicform.web.SecurityHardeningHttpTest       tests=4 failures=0 errors=0
+com.jack.publicform.web.TitleImageFlowTest              tests=2 failures=0 errors=0
+TOTAL 136 tests / 21 classes / 0 failures / 0 errors

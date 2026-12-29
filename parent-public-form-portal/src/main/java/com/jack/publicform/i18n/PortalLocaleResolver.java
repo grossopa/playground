@@ -75,7 +75,7 @@ public class PortalLocaleResolver implements LocaleResolver {
         return "zh";
     }
 
-    private static Locale fromTag(String tag) {
+    public static Locale fromTag(String tag) {
         return switch (tag) {
             case "zh" -> Locale.SIMPLIFIED_CHINESE;
             case "en" -> Locale.ENGLISH;

@@ -27,6 +27,8 @@ services:
       PORTAL_DB_URL: ${PORTAL_DB_URL:-jdbc:h2:file:./data/portal;DB_CLOSE_ON_EXIT=FALSE}
       PORTAL_DB_USERNAME: ${PORTAL_DB_USERNAME:-sa}
       PORTAL_DB_PASSWORD: ${PORTAL_DB_PASSWORD:-}
+      # Optional IANA zone id used to evaluate form opening/closing windows (empty = container zone, usually UTC).
+      PORTAL_TIME_ZONE: ${PORTAL_TIME_ZONE:-}
     volumes:
       - portal-data:/app/data
     networks:

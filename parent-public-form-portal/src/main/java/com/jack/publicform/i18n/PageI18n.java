@@ -16,7 +16,16 @@ public class PageI18n {
 
     private static final List<String> JS_KEYS = List.of(
             "requestFailed", "confirmDeleteDraft", "confirmPublish", "confirmClose", "confirmCloseSimple",
-            "confirmDeleteField", "unnamed", "unnamedField", "required", "requiredHintOff",
+            "confirmDeleteField", "confirmDeleteBlock", "confirmDeleteSection",
+            "deleteField", "deleteSubheading", "deleteSection", "deleteDivider", "deleteImage",
+            "layoutKindField", "layoutKindSubheading", "layoutKindDivider", "layoutKindSection", "layoutKindImage",
+            "unnamed", "unnamedField", "unnamedSubheading", "unnamedSection", "unnamedImage",
+            "widthFull", "widthHalf", "widthThird", "childCount",
+            "defaultSubheading", "defaultSection",
+            "previewTitlePlaceholder", "previewSubheadingPlaceholder", "previewSectionTitlePlaceholder",
+            "previewSectionEmpty", "previewImagePlaceholder", "selectPlaceholder",
+            "imageEmpty", "imageLoaded", "imageUploading", "imageUploaded", "imageTypeInvalid", "imageTooLarge",
+            "required", "requiredHintOff",
             "consentAlwaysRequired", "fieldCount", "defaultOption1", "defaultOption2",
             "minNumberLabel", "maxNumberLabel", "minNumberPlaceholder", "maxNumberPlaceholder",
             "minDateLabel", "maxDateLabel", "headingEdit", "headingNew", "subCurrentVersion",

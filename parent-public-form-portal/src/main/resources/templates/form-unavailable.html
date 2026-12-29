@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}">
+<head>
+    <th:block th:replace="~{fragments :: head}"></th:block>
+    <title th:text="|#{unavailable.pageTitle} · ${form.title()}|">暂不可填写</title>
+</head>
+<body class="public-body">
+<div th:replace="~{fragments :: publicHeader('')}"></div>
+<main class="container public-main narrow">
+    <article class="form-card center-card" th:attr="data-theme=${form.settings().theme().cssId()}">
+        <p class="simple-code" th:text="${statusLabel}">尚未开放</p>
+        <h1 th:text="${form.title()}">表单标题</h1>
+        <p class="muted" th:if="${availability.name() == 'NOT_OPEN'}"
+           th:text="#{unavailable.notOpen.message(${opensAtText})}">该表单尚未开放填写，请届时再来。</p>
+        <p class="muted" th:if="${availability.name() == 'EXPIRED'}"
+           th:text="#{unavailable.expired.message(${closesAtText})}">该表单已截止，不再接受提交。</p>
+        <p class="muted small" th:text="#{unavailable.timeZone(${timeZoneLabel})}">以上时间均为服务器时间。</p>
+        <a class="btn ghost" th:href="@{/}" th:text="#{closed.otherForms}">查看其他表单</a>
+    </article>
+</main>
+<div th:replace="~{fragments :: publicFooter}"></div>
+</body>
+</html>

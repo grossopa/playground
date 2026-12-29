@@ -14,6 +14,12 @@ public final class FormPatterns {
     public static final Pattern NUMBER = Pattern.compile("^-?(?:0|[1-9]\\d{0,17})(?:\\.\\d{1,6})?$");
     public static final Pattern DATE = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
 
+    /** Uploaded image file name (UUID + extension detected from magic bytes) under the upload directory. */
+    public static final String UPLOAD_FILE = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(?:png|jpg|webp)";
+    public static final Pattern UPLOAD_FILE_PATTERN = Pattern.compile("^" + UPLOAD_FILE + "$");
+    /** Same-origin URL of an uploaded image, the only value accepted in IMAGE layout blocks. */
+    public static final Pattern UPLOAD_URL_PATTERN = Pattern.compile("^/uploads/" + UPLOAD_FILE + "$");
+
     private FormPatterns() {
     }
 }

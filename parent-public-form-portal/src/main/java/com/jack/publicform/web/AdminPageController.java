@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.jack.publicform.form.FormTiming;
 import com.jack.publicform.i18n.Messages;
 import com.jack.publicform.i18n.PageI18n;
 import com.jack.publicform.model.AuditEntry;
@@ -26,6 +27,7 @@ import com.jack.publicform.model.FieldDef;
 import com.jack.publicform.model.FieldType;
 import com.jack.publicform.model.FormDefinition;
 import com.jack.publicform.model.FormSettings;
+import com.jack.publicform.model.FormTheme;
 import com.jack.publicform.model.FormStatus;
 import com.jack.publicform.model.FormSubmission;
 import com.jack.publicform.repo.SubmissionRepository.RecentSubmission;
@@ -41,7 +43,8 @@ public class AdminPageController {
 
     private static final int PAGE_SIZE = 20;
 
-    public record FormRow(FormDefinition form, long submissions, String updatedAt, String publishedAt) {
+    public record FormRow(FormDefinition form, long submissions, String updatedAt, String publishedAt,
+                          String availability, String windowText) {
     }
 
     public record SubmissionRow(String id, String reference, String submittedAt, String preview) {
@@ -64,9 +67,12 @@ public class AdminPageController {
     private final Clock clock;
     private final Messages messages;
     private final PageI18n pageI18n;
+    private final FormTiming timing;
+    private final Fmt fmt;
 
     public AdminPageController(FormService forms, SubmissionService submissions, AuditService audit,
-                               JsonMapper json, Clock clock, Messages messages, PageI18n pageI18n) {
+                               JsonMapper json, Clock clock, Messages messages, PageI18n pageI18n,
+                               FormTiming timing, Fmt fmt) {
         this.forms = forms;
         this.submissions = submissions;
         this.audit = audit;
@@ -74,6 +80,8 @@ public class AdminPageController {
         this.clock = clock;
         this.messages = messages;
         this.pageI18n = pageI18n;
+        this.timing = timing;
+        this.fmt = fmt;
     }
 
     @GetMapping("/login")
@@ -101,11 +109,10 @@ public class AdminPageController {
         model.addAttribute("submissionTotal", submissions.countAll());
         model.addAttribute("submissionWeek", submissions.countSince(weekAgo));
         model.addAttribute("recentForms", all.stream().limit(5)
-                .map(f -> new FormRow(f, counts.getOrDefault(f.id(), 0L), Fmt.ts(f.updatedAt()),
-                        Fmt.ts(f.publishedAt())))
+                .map(f -> formRow(f, counts.getOrDefault(f.id(), 0L)))
                 .toList());
         model.addAttribute("recentSubmissions", submissions.findRecent(6).stream()
-                .map(r -> new RecentRow(r.reference(), r.formId(), r.formTitle(), Fmt.ts(r.submittedAt())))
+                .map(r -> new RecentRow(r.reference(), r.formId(), r.formTitle(), fmt.ts(r.submittedAt())))
                 .toList());
         model.addAttribute("recentAudit", toAuditRows(audit.findRecent(8)));
         model.addAttribute("activeNav", "dashboard");
@@ -116,8 +123,7 @@ public class AdminPageController {
     public String forms(Model model) {
         Map<String, Long> counts = forms.submissionCounts();
         List<FormRow> rows = forms.listAll().stream()
-                .map(f -> new FormRow(f, counts.getOrDefault(f.id(), 0L), Fmt.ts(f.updatedAt()),
-                        Fmt.ts(f.publishedAt())))
+                .map(f -> formRow(f, counts.getOrDefault(f.id(), 0L)))
                 .toList();
         model.addAttribute("rows", rows);
         model.addAttribute("i18nJson", pageI18n.toJson(LocaleContextHolder.getLocale()));
@@ -129,10 +135,12 @@ public class AdminPageController {
     public String newForm(Model model) {
         FormSettings defaults = new FormSettings(messages.get("form.defaultSubmitLabel"),
                 messages.get("form.defaultSuccessMessage"));
-        BuilderForm data = new BuilderForm(null, "", FormStatus.DRAFT, 0, "", "", defaults, List.of());
+        BuilderForm data = new BuilderForm(null, "", FormStatus.DRAFT, 0, "", "", defaults, List.of(), List.of());
         model.addAttribute("builderJson", json.writeValueAsString(data));
         model.addAttribute("i18nJson", pageI18n.toJson(LocaleContextHolder.getLocale()));
         model.addAttribute("fieldTypes", FieldType.values());
+        model.addAttribute("themes", FormTheme.values());
+        model.addAttribute("timeZoneLabel", timing.displayZone());
         model.addAttribute("activeNav", "forms");
         return "admin/builder";
     }
@@ -141,12 +149,23 @@ public class AdminPageController {
     public String editForm(@PathVariable String id, Model model) {
         FormDefinition form = forms.findById(id).orElseThrow(NotFoundException::new);
         BuilderForm data = new BuilderForm(form.id(), form.slug(), form.status(), form.version(),
-                form.title(), form.description(), form.settings(), form.schema().fields());
+                form.title(), form.description(), form.settings(), form.schema().fields(),
+                form.schema().effectiveLayout());
         model.addAttribute("builderJson", json.writeValueAsString(data));
         model.addAttribute("i18nJson", pageI18n.toJson(LocaleContextHolder.getLocale()));
         model.addAttribute("fieldTypes", FieldType.values());
+        model.addAttribute("themes", FormTheme.values());
+        model.addAttribute("timeZoneLabel", timing.displayZone());
         model.addAttribute("activeNav", "forms");
         return "admin/builder";
+    }
+
+    private FormRow formRow(FormDefinition f, long submissions) {
+        String windowText = timing.windowText(f.settings());
+        String availability = f.status() == FormStatus.PUBLISHED && windowText != null
+                ? timing.availability(f.settings()).name() : null;
+        return new FormRow(f, submissions, fmt.ts(f.updatedAt()), fmt.ts(f.publishedAt()),
+                availability, windowText);
     }
 
     @GetMapping("/forms/{id}/submissions")
@@ -157,7 +176,7 @@ public class AdminPageController {
         int totalPages = (int) Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
         int current = Math.min(Math.max(1, page), totalPages);
         List<SubmissionRow> rows = submissions.findByFormId(id, PAGE_SIZE, (current - 1) * PAGE_SIZE).stream()
-                .map(s -> new SubmissionRow(s.id(), s.reference(), Fmt.ts(s.submittedAt()), summary(form, s)))
+                .map(s -> new SubmissionRow(s.id(), s.reference(), fmt.ts(s.submittedAt()), summary(form, s)))
                 .toList();
         model.addAttribute("form", form);
         model.addAttribute("rows", rows);
@@ -186,7 +205,7 @@ public class AdminPageController {
         model.addAttribute("submission", submission);
         model.addAttribute("form", form);
         model.addAttribute("answers", answers);
-        model.addAttribute("submittedAt", Fmt.ts(submission.submittedAt()));
+        model.addAttribute("submittedAt", fmt.ts(submission.submittedAt()));
         model.addAttribute("ipShort", Fmt.shortHash(submission.ipHash()));
         model.addAttribute("userAgent", submission.userAgent() == null ? "—" : submission.userAgent());
         model.addAttribute("activeNav", "forms");
@@ -203,7 +222,7 @@ public class AdminPageController {
     private List<AuditRow> toAuditRows(List<AuditEntry> entries) {
         List<AuditRow> rows = new ArrayList<>();
         for (AuditEntry e : entries) {
-            rows.add(new AuditRow(Fmt.ts(e.createdAt()), e.actor(), e.action(), target(e),
+            rows.add(new AuditRow(fmt.ts(e.createdAt()), e.actor(), e.action(), target(e),
                     e.detail() == null || e.detail().isBlank() ? "—" : e.detail(), Fmt.shortHash(e.ipHash())));
         }
         return rows;

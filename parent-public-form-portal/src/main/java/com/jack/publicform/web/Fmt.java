@@ -1,19 +1,23 @@
 package com.jack.publicform.web;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-public final class Fmt {
+import org.springframework.stereotype.Component;
 
-    private static final DateTimeFormatter LOCAL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-            .withZone(ZoneId.systemDefault());
+import com.jack.publicform.form.FormTiming;
 
-    private Fmt() {
+@Component
+public class Fmt {
+
+    private final DateTimeFormatter local;
+
+    public Fmt(FormTiming timing) {
+        this.local = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(timing.zone());
     }
 
-    public static String ts(OffsetDateTime time) {
-        return time == null ? "—" : LOCAL.format(time);
+    public String ts(OffsetDateTime time) {
+        return time == null ? "—" : local.format(time);
     }
 
     public static String shortHash(String hash) {

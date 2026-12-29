@@ -5,6 +5,7 @@ import java.util.List;
 import com.jack.publicform.model.FieldDef;
 import com.jack.publicform.model.FormSettings;
 import com.jack.publicform.model.FormStatus;
+import com.jack.publicform.model.LayoutBlock;
 
 /**
  * JSON shape embedded into the admin form builder page.
@@ -17,5 +18,6 @@ public record BuilderForm(
         String title,
         String description,
         FormSettings settings,
-        List<FieldDef> fields) {
+        List<FieldDef> fields,
+        List<LayoutBlock> layout) {
 }

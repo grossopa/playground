@@ -28,6 +28,29 @@
     return parts.length === 2 ? decodeURIComponent(parts[1].split(';')[0]) : null;
   }
 
+  function handle(res) {
+    if (res.status === 204) {
+      return null;
+    }
+    return res.text().then(function (text) {
+      var data = null;
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          data = null;
+        }
+      }
+      if (!res.ok) {
+        var err = new Error((data && data.message) || t('requestFailed', res.status));
+        err.status = res.status;
+        err.errors = data && Array.isArray(data.errors) ? data.errors : null;
+        throw err;
+      }
+      return data;
+    });
+  }
+
   // Same-origin JSON request with the CSRF header. Resolves with the parsed JSON body
   // (or null for 204) and rejects with an Error carrying status, message and errors.
   function request(method, url, body) {
@@ -41,29 +64,19 @@
       headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
     }
-    return fetch(url, options).then(function (res) {
-      if (res.status === 204) {
-        return null;
-      }
-      return res.text().then(function (text) {
-        var data = null;
-        if (text) {
-          try {
-            data = JSON.parse(text);
-          } catch (e) {
-            data = null;
-          }
-        }
-        if (!res.ok) {
-          var err = new Error((data && data.message) || t('requestFailed', res.status));
-          err.status = res.status;
-          err.errors = data && Array.isArray(data.errors) ? data.errors : null;
-          throw err;
-        }
-        return data;
-      });
-    });
+    return fetch(url, options).then(handle);
   }
 
-  window.Portal = { t: t, getCookie: getCookie, request: request };
+  // Multipart POST (file uploads) with the CSRF header; the browser sets the boundary.
+  function upload(url, formData) {
+    var headers = { 'Accept': 'application/json' };
+    var token = getCookie('XSRF-TOKEN');
+    if (token) {
+      headers['X-XSRF-TOKEN'] = token;
+    }
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: headers, body: formData })
+      .then(handle);
+  }
+
+  window.Portal = { t: t, getCookie: getCookie, request: request, upload: upload };
 })();
