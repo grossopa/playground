@@ -6,6 +6,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.jack.publicform.config.PortalProperties;
@@ -23,9 +24,12 @@ public class SecurityStartupValidator implements InitializingBean {
     public static final String DEV_ADMIN_PASSWORD = "Admin#Dev2026";
 
     private final PortalProperties properties;
+    private final String datasourceUrl;
 
-    public SecurityStartupValidator(PortalProperties properties) {
+    public SecurityStartupValidator(PortalProperties properties,
+                                    @Value("${spring.datasource.url:}") String datasourceUrl) {
         this.properties = properties;
+        this.datasourceUrl = datasourceUrl;
     }
 
     @Override
@@ -47,12 +51,19 @@ public class SecurityStartupValidator implements InitializingBean {
             }
             if (password == null || password.length() < 12 || DEV_ADMIN_PASSWORD.equals(password)) {
                 problems.add("PORTAL_ADMIN_PASSWORD 必须是至少 12 个字符且非默认值的强密码");
+            } else {
+                for (String violation : PasswordPolicy.violations(admin.username(), password)) {
+                    problems.add("PORTAL_ADMIN_PASSWORD " + violation);
+                }
             }
             if (!security.cookieSecure()) {
                 problems.add("生产模式要求 portal.security.cookie-secure=true");
             }
             if (!security.hstsEnabled()) {
                 problems.add("生产模式要求 portal.security.hsts-enabled=true");
+            }
+            if (!datasourceUrl.startsWith("jdbc:postgresql:")) {
+                problems.add("生产模式要求使用 PostgreSQL（PORTAL_DB_URL 需以 jdbc:postgresql: 开头）");
             }
             if (!problems.isEmpty()) {
                 throw new IllegalStateException("生产安全配置不完整: " + String.join("; ", problems));

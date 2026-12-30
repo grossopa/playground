@@ -21,8 +21,9 @@ class SecurityHardeningHttpTest extends HttpTestSupport {
         HttpResponse<String> index = get("/");
         assertThat(index.statusCode()).isEqualTo(200);
         String csp = header(index, "Content-Security-Policy");
-        assertThat(csp).contains("default-src 'self'", "script-src 'self'", "style-src 'self'",
-                "frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", "form-action 'self'");
+        assertThat(csp).contains("default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self';",
+                "frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", "form-action 'self'")
+                .doesNotContain("data:", "unsafe-inline");
         assertThat(header(index, "X-Content-Type-Options")).isEqualTo("nosniff");
         assertThat(header(index, "X-Frame-Options")).isEqualTo("DENY");
         assertThat(header(index, "Referrer-Policy")).isEqualTo("no-referrer");
@@ -40,7 +41,7 @@ class SecurityHardeningHttpTest extends HttpTestSupport {
         assertThat(portalJs.statusCode()).isEqualTo(200);
         assertThat(portalJs.body()).contains("window.Portal");
 
-        HttpResponse<String> js = get("/js/builder.js");
+        HttpResponse<String> js = get("/js/builder/main.js");
         assertThat(js.statusCode()).isEqualTo(200);
         assertThat(js.body()).contains("builder");
 

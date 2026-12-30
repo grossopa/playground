@@ -1,0 +1,42 @@
+# 2026-12-29 prod stack (app 1.0.0 + postgres:15 + modsecurity-crs, https://localhost:18443)
+## GET /actuator/health (via WAF)
+HTTP/2 200 
+date: Tue, 29 Dec 2026 09:33:33 GMT
+content-type: application/vnd.spring-boot.actuator.v3+json
+x-request-id: 7b5d9edd7d0842bab38b68929c0cf300
+set-cookie: XSRF-TOKEN=f2cb2b25-835d-4caa-b04c-b707676af748; Path=/; Secure; SameSite=Lax
+x-content-type-options: nosniff
+x-xss-protection: 0
+cache-control: no-cache, no-store, max-age=0, must-revalidate
+pragma: no-cache
+expires: 0
+strict-transport-security: max-age=31536000 ; includeSubDomains ; preload
+x-frame-options: DENY
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+referrer-policy: no-referrer
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+server: nginx
+access-control-allow-headers: *
+
+{"groups":["liveness","readiness"],"status":"UP"}
+## GET /actuator/prometheus (anonymous via WAF) -> 303 /admin/login (Admin only)
+## GET /actuator/prometheus (admin session via WAF) -> 200, text/plain;version=0.0.4, 476 lines
+HTTP/2 200 
+content-type: text/plain;version=0.0.4;charset=utf-8
+prometheus_lines=     476
+metric samples:
+hikaricp_connections_active{pool="HikariPool-1"} 0.0
+http_server_requests_seconds_count{error="none",exception="none",method="GET",outcome="SUCCESS",status="200",uri="/"} 5
+jvm_memory_used_bytes{area="heap",id="Eden Space"} 1.4603024E7
+jvm_memory_used_bytes{area="heap",id="Survivor Space"} 1714936.0
+jvm_memory_used_bytes{area="heap",id="Tenured Gen"} 3.8992872E7
+
+## X-Request-Id echo (client-supplied id survives WAF -> app -> response header -> access log)
+x-request-id: audit-req-0001
+
+## ECS JSON log sample (first structured line trimmed)
+Picked up JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0 -Djava.io.tmpdir=/tmp
+
+## Flyway + tables (PostgreSQL 15)
+1|1|baseline|true
+admin_user audit_log flyway_schema_history form_def form_submission 

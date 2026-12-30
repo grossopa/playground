@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.jack.publicform.form.FormTiming;
 import com.jack.publicform.form.SubmissionValidator;
 import com.jack.publicform.i18n.Messages;
+import com.jack.publicform.i18n.PageI18n;
 import com.jack.publicform.model.FormAvailability;
 import com.jack.publicform.model.FormDefinition;
 import com.jack.publicform.model.FormStatus;
@@ -51,10 +53,11 @@ public class PublicFormController {
     private final IpHasher ipHasher;
     private final Messages messages;
     private final FormTiming timing;
+    private final PageI18n pageI18n;
 
     public PublicFormController(FormService forms, SubmissionService submissions,
                                 SubmissionValidator validator, AntiSpamService antiSpam, IpHasher ipHasher,
-                                Messages messages, FormTiming timing) {
+                                Messages messages, FormTiming timing, PageI18n pageI18n) {
         this.forms = forms;
         this.submissions = submissions;
         this.validator = validator;
@@ -62,6 +65,7 @@ public class PublicFormController {
         this.ipHasher = ipHasher;
         this.messages = messages;
         this.timing = timing;
+        this.pageI18n = pageI18n;
     }
 
     @GetMapping("/")
@@ -172,6 +176,8 @@ public class PublicFormController {
         }
         model.addAttribute("form", form);
         model.addAttribute("reference", ref != null && REF_PATTERN.matcher(ref).matches() ? ref : null);
+        model.addAttribute("layout", form.schema().effectiveLayout());
+        model.addAttribute("stepped", form.schema().stepped());
         return "submitted";
     }
 
@@ -198,5 +204,8 @@ public class PublicFormController {
         model.addAttribute("values", values);
         model.addAttribute("errors", errors);
         model.addAttribute("formError", formError);
+        model.addAttribute("stepped", form.schema().stepped());
+        model.addAttribute("reviewLabel", messages.get("form.stepReview"));
+        model.addAttribute("i18nJson", pageI18n.toJson(LocaleContextHolder.getLocale()));
     }
 }

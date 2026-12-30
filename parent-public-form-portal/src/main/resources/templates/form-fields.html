@@ -7,7 +7,8 @@
         <th:block th:if="${block.kind().name() == 'FIELD'}"
                   th:with="field=${fieldMap[block.key()]}, err=${errors[block.key()]}, val=${values[block.key()]}">
             <div class="pf-field"
-                 th:classappend="${'w-' + #strings.toLowerCase(block.width().name()) + (err != null ? ' has-error' : '')}">
+                 th:classappend="${'w-' + #strings.toLowerCase(block.width().name()) + (err != null ? ' has-error' : '')}"
+                 th:attr="data-field-key=${field.key()},data-field-type=${field.type().name()},data-required=${field.required() or field.type().name() == 'CONSENT'}">
 
                 <label class="pf-label" th:if="${field.type().name() != 'CONSENT'}" th:for="'f_' + ${field.key()}">
                     <span th:text="${field.label()}">字段名称</span>
@@ -97,7 +98,7 @@
             </div>
         </th:block>
 
-        <h3 class="pf-subheading" th:if="${block.kind().name() == 'SUBHEADING'}" th:text="${block.title()}">子标题</h3>
+        <h2 class="pf-subheading" th:if="${block.kind().name() == 'SUBHEADING'}" th:text="${block.title()}">子标题</h2>
 
         <hr class="pf-divider" th:if="${block.kind().name() == 'DIVIDER'}">
 

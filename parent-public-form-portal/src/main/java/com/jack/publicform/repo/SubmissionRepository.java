@@ -3,6 +3,7 @@ package com.jack.publicform.repo;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,9 +92,13 @@ public class SubmissionRepository {
                 .single();
     }
 
-    public Map<String, Long> countByForm() {
+    public Map<String, Long> countByFormIds(Collection<String> formIds) {
+        if (formIds.isEmpty()) {
+            return Map.of();
+        }
         Map<String, Long> counts = new HashMap<>();
-        jdbc.sql("SELECT form_id, COUNT(*) AS cnt FROM form_submission GROUP BY form_id")
+        jdbc.sql("SELECT form_id, COUNT(*) AS cnt FROM form_submission WHERE form_id IN (:formIds) GROUP BY form_id")
+                .param("formIds", formIds)
                 .query(rs -> {
                     counts.put(rs.getString("form_id"), rs.getLong("cnt"));
                 });
@@ -109,13 +114,6 @@ public class SubmissionRepository {
                 .param("since", since)
                 .query(Long.class)
                 .single();
-    }
-
-    public boolean existsByReference(String reference) {
-        return jdbc.sql("SELECT COUNT(*) FROM form_submission WHERE reference = :reference")
-                .param("reference", reference)
-                .query(Long.class)
-                .single() > 0;
     }
 
     public List<RecentSubmission> findRecent(int limit) {

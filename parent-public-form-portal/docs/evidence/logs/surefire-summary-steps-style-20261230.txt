@@ -1,0 +1,44 @@
+# mvn -B -o clean verify — 2026-12-30 (wizard style alignment with Nomura reference)
+[INFO] Tests run: 173, Failures: 0, Errors: 0, Skipped: 6
+--- per-class (surefire reports) ---
+com.jack.publicform.form.FormSchemaValidatorTest.txt:Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.170 s -- in com.jack.publicform.form.FormSchemaValidatorTest
+com.jack.publicform.form.FormTimingTest.txt:Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.060 s -- in com.jack.publicform.form.FormTimingTest
+com.jack.publicform.form.SubmissionValidatorTest.txt:Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.148 s -- in com.jack.publicform.form.SubmissionValidatorTest
+com.jack.publicform.health.UploadStorageHealthIndicatorTest.txt:Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.048 s -- in com.jack.publicform.health.UploadStorageHealthIndicatorTest
+com.jack.publicform.i18n.MessageBundleTest.txt:Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.130 s -- in com.jack.publicform.i18n.MessageBundleTest
+com.jack.publicform.security.AntiSpamServiceTest.txt:Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.161 s -- in com.jack.publicform.security.AntiSpamServiceTest
+com.jack.publicform.security.PasswordPolicyTest.txt:Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.jack.publicform.security.PasswordPolicyTest
+com.jack.publicform.security.RateLimitServiceTest.txt:Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in com.jack.publicform.security.RateLimitServiceTest
+com.jack.publicform.security.RedisRateLimitIntegrationTest.txt:Tests run: 4, Failures: 0, Errors: 0, Skipped: 4, Time elapsed: 0.001 s -- in com.jack.publicform.security.RedisRateLimitIntegrationTest
+com.jack.publicform.security.SecurityStartupValidatorTest.txt:Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.030 s -- in com.jack.publicform.security.SecurityStartupValidatorTest
+com.jack.publicform.service.CsvExporterTest.txt:Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.jack.publicform.service.CsvExporterTest
+com.jack.publicform.web.ActuatorObservabilityHttpTest.txt:Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.941 s -- in com.jack.publicform.web.ActuatorObservabilityHttpTest
+com.jack.publicform.web.AdminFormApiTest.txt:Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.706 s -- in com.jack.publicform.web.AdminFormApiTest
+com.jack.publicform.web.AdminFormsPaginationTest.txt:Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.092 s -- in com.jack.publicform.web.AdminFormsPaginationTest
+com.jack.publicform.web.AdminPagesTest.txt:Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.570 s -- in com.jack.publicform.web.AdminPagesTest
+com.jack.publicform.web.AdminPasswordRotationTest.txt:Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.300 s -- in com.jack.publicform.web.AdminPasswordRotationTest
+com.jack.publicform.web.AdminTimeZoneFlowTest.txt:Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.863 s -- in com.jack.publicform.web.AdminTimeZoneFlowTest
+com.jack.publicform.web.AuditFailureFlowTest.txt:Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.558 s -- in com.jack.publicform.web.AuditFailureFlowTest
+com.jack.publicform.web.AuditIsolationFlowTest.txt:Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.053 s -- in com.jack.publicform.web.AuditIsolationFlowTest
+com.jack.publicform.web.AuthFlowTest.txt:Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.341 s -- in com.jack.publicform.web.AuthFlowTest
+com.jack.publicform.web.FormTimeWindowFlowTest.txt:Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.830 s -- in com.jack.publicform.web.FormTimeWindowFlowTest
+com.jack.publicform.web.I18nFlowTest.txt:Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.599 s -- in com.jack.publicform.web.I18nFlowTest
+com.jack.publicform.web.I18nHttpTest.txt:Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 20.62 s -- in com.jack.publicform.web.I18nHttpTest
+com.jack.publicform.web.LayoutThemeFlowTest.txt:Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.540 s -- in com.jack.publicform.web.LayoutThemeFlowTest
+com.jack.publicform.web.PostgresIntegrationTest.txt:Tests run: 2, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.002 s -- in com.jack.publicform.web.PostgresIntegrationTest
+com.jack.publicform.web.PublicFormFlowTest.txt:Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.083 s -- in com.jack.publicform.web.PublicFormFlowTest
+com.jack.publicform.web.RateLimitAndAntiSpamFlowTest.txt:Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.931 s -- in com.jack.publicform.web.RateLimitAndAntiSpamFlowTest
+com.jack.publicform.web.SecurityHardeningHttpTest.txt:Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.486 s -- in com.jack.publicform.web.SecurityHardeningHttpTest
+com.jack.publicform.web.SteppedFormFlowTest.txt:Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.898 s -- in com.jack.publicform.web.SteppedFormFlowTest
+com.jack.publicform.web.SubmissionReferenceRetryTest.txt:Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.484 s -- in com.jack.publicform.web.SubmissionReferenceRetryTest
+com.jack.publicform.web.TitleImageFlowTest.txt:Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.167 s -- in com.jack.publicform.web.TitleImageFlowTest
+com.jack.publicform.web.UploadCleanupServiceTest.txt:Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.631 s -- in com.jack.publicform.web.UploadCleanupServiceTest
+com.jack.publicform.web.UploadHttpTest.txt:Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.716 s -- in com.jack.publicform.web.UploadHttpTest
+--- result ---
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:56 min
+[INFO] All coverage checks have been met.
+[INFO] BugInstance size is 0
+--- jar ---
+-rw-r--r--@ 1 jack  staff  52314163 Dec 30 11:24 target/public-form-portal-1.0.0.jar
+30f7bca2e25386210e4f42ed74827de6971abb62c003aad16ba5f36d6988d54d  target/public-form-portal-1.0.0.jar

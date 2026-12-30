@@ -1,8 +1,9 @@
-# Production-like POC stack: OWASP ModSecurity CRS (nginx) in front of the
-# Spring Boot app. The app publishes no host ports; the only way in is the WAF.
+# Production-style stack: OWASP ModSecurity CRS (nginx) WAF in front of the Spring Boot
+# app, backed by PostgreSQL. Only the WAF publishes host ports; the app and database live
+# on the internal `backend` network and are unreachable from outside the compose stack.
 #
 # Usage:
-#   cp deploy/.env.example deploy/.env   # then edit secrets
+#   cp deploy/.env.example deploy/.env   # then edit the required secrets
 #   mvn -B package
 #   docker compose -f deploy/docker-compose.yml up -d --build
 #
@@ -10,43 +11,93 @@
 # image on first start; replace it via SSL_CERT_FILE / SSL_CERT_KEY_FILE for real use).
 name: public-form-portal
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
+  db:
+    image: postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PORTAL_DB_NAME:-portal}
+      POSTGRES_USER: ${PORTAL_DB_USERNAME:-portal}
+      POSTGRES_PASSWORD: ${PORTAL_DB_PASSWORD:?请设置 PORTAL_DB_PASSWORD（数据库密码，建议 24 位以上随机字符串）}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    logging: *default-logging
+
   app:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: public-form-portal:0.1.0
+    image: public-form-portal:1.0.0
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
       PORTAL_ADMIN_USERNAME: ${PORTAL_ADMIN_USERNAME:-admin}
       PORTAL_ADMIN_DISPLAY_NAME: ${PORTAL_ADMIN_DISPLAY_NAME:-系统管理员}
       PORTAL_ADMIN_PASSWORD: ${PORTAL_ADMIN_PASSWORD:?请设置 PORTAL_ADMIN_PASSWORD（至少 12 位，不能是默认开发密码）}
       PORTAL_APP_SECRET: ${PORTAL_APP_SECRET:?请设置 PORTAL_APP_SECRET（至少 32 位随机字符串）}
-      # Optional: point at an external PostgreSQL instead of the bundled H2 file.
-      PORTAL_DB_URL: ${PORTAL_DB_URL:-jdbc:h2:file:./data/portal;DB_CLOSE_ON_EXIT=FALSE}
-      PORTAL_DB_USERNAME: ${PORTAL_DB_USERNAME:-sa}
-      PORTAL_DB_PASSWORD: ${PORTAL_DB_PASSWORD:-}
+      # PostgreSQL (service `db`). Point PORTAL_DB_URL at an external database to override.
+      PORTAL_DB_URL: ${PORTAL_DB_URL:-jdbc:postgresql://db:5432/${PORTAL_DB_NAME:-portal}}
+      PORTAL_DB_USERNAME: ${PORTAL_DB_USERNAME:-portal}
+      PORTAL_DB_PASSWORD: ${PORTAL_DB_PASSWORD:?请设置 PORTAL_DB_PASSWORD（数据库密码，建议 24 位以上随机字符串）}
       # Optional IANA zone id used to evaluate form opening/closing windows (empty = container zone, usually UTC).
       PORTAL_TIME_ZONE: ${PORTAL_TIME_ZONE:-}
+      # Rate limiting: memory (default, per instance) or redis (shared across replicas via
+      # SPRING_DATA_REDIS_HOST / SPRING_DATA_REDIS_PORT / SPRING_DATA_REDIS_PASSWORD).
+      PORTAL_RATE_LIMIT_STORE: ${PORTAL_RATE_LIMIT_STORE:-memory}
     volumes:
+      # Uploaded title images live in /app/data/uploads inside this volume.
       - portal-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
     networks:
       - backend
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
-      # The JRE image ships bash but no curl/wget; probe with /dev/tcp.
+      # The JRE image ships bash but no curl/wget; probe /actuator/health with /dev/tcp.
       test:
         - CMD
         - bash
         - -c
-        - "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'HEAD / HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"
+        - "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"
       interval: 10s
       timeout: 5s
       retries: 6
-      start_period: 20s
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 768M
+    logging: *default-logging
 
   waf:
-    image: ${WAF_IMAGE:-docker.1ms.run/owasp/modsecurity-crs:nginx}
+    image: ${WAF_IMAGE:-docker.1ms.run/owasp/modsecurity-crs:nginx@sha256:b27e1333a1f8230cb2c9b52e0f41a5928171e0e7180eb46c232750d57bfaf81f}
     restart: unless-stopped
     depends_on:
       app:
@@ -94,6 +145,14 @@ services:
       timeout: 5s
       retries: 6
       start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+    logging: *default-logging
 
 networks:
   edge: {}
@@ -103,3 +162,4 @@ networks:
 
 volumes:
   portal-data:
+  pgdata:

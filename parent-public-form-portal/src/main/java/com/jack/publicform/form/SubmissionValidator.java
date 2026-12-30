@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -45,6 +46,12 @@ public class SubmissionValidator {
     }
 
     public record Result(Map<String, Object> data, Map<String, Object> rawValues, Map<String, String> errors) {
+        public Result {
+            data = Collections.unmodifiableMap(new LinkedHashMap<>(data));
+            rawValues = Collections.unmodifiableMap(new LinkedHashMap<>(rawValues));
+            errors = Collections.unmodifiableMap(new LinkedHashMap<>(errors));
+        }
+
         public boolean valid() {
             return errors.isEmpty();
         }
@@ -198,12 +205,10 @@ public class SubmissionValidator {
 
     private void validateCheckbox(FieldDef field, String[] values, Map<String, Object> data,
                                   Map<String, Object> rawValues, Map<String, String> errors) {
-        List<String> rawList = new ArrayList<>();
         List<String> cleaned = new ArrayList<>();
         if (values != null) {
             for (String v : values) {
                 String raw = v == null ? "" : normalizeNewlines(v);
-                rawList.add(raw);
                 String t = raw.trim();
                 if (!t.isEmpty()) {
                     cleaned.add(t);

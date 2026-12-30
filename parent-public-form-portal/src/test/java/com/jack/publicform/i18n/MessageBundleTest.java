@@ -195,11 +195,13 @@ class MessageBundleTest {
         PageI18n pageI18n = new PageI18n(TestMessages.create(), JsonMapper.builder().build());
         Set<String> scriptKeys = new TreeSet<>();
         Pattern call = Pattern.compile("\\bt\\('([A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*)'");
-        for (String script : List.of("js/portal.js", "js/admin.js", "js/builder.js")) {
-            String source = Files.readString(RESOURCES.resolve("static").resolve(script), StandardCharsets.UTF_8);
-            Matcher m = call.matcher(source);
-            while (m.find()) {
-                scriptKeys.add(m.group(1));
+        try (Stream<Path> scripts = Files.walk(RESOURCES.resolve("static/js"))) {
+            for (Path script : scripts.filter(p -> p.toString().endsWith(".js")).sorted().toList()) {
+                String source = Files.readString(script, StandardCharsets.UTF_8);
+                Matcher m = call.matcher(source);
+                while (m.find()) {
+                    scriptKeys.add(m.group(1));
+                }
             }
         }
         assertThat(scriptKeys).contains("requestFailed", "confirmDeleteDraft", "confirmPublish",

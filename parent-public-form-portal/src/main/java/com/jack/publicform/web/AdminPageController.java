@@ -95,20 +95,18 @@ public class AdminPageController {
 
     @GetMapping
     public String dashboard(Model model) {
-        List<FormDefinition> all = forms.listAll();
-        Map<String, Long> counts = forms.submissionCounts();
-        long published = all.stream().filter(f -> f.status() == FormStatus.PUBLISHED).count();
-        long draft = all.stream().filter(f -> f.status() == FormStatus.DRAFT).count();
-        long closed = all.stream().filter(f -> f.status() == FormStatus.CLOSED).count();
+        Map<FormStatus, Long> statusCounts = forms.formStatusCounts();
+        List<FormDefinition> recent = forms.listRecent(5);
+        Map<String, Long> counts = forms.submissionCounts(recent.stream().map(FormDefinition::id).toList());
         OffsetDateTime weekAgo = OffsetDateTime.now(clock).minusDays(7);
 
-        model.addAttribute("formTotal", all.size());
-        model.addAttribute("formPublished", published);
-        model.addAttribute("formDraft", draft);
-        model.addAttribute("formClosed", closed);
+        model.addAttribute("formTotal", statusCounts.values().stream().mapToLong(Long::longValue).sum());
+        model.addAttribute("formPublished", statusCounts.getOrDefault(FormStatus.PUBLISHED, 0L));
+        model.addAttribute("formDraft", statusCounts.getOrDefault(FormStatus.DRAFT, 0L));
+        model.addAttribute("formClosed", statusCounts.getOrDefault(FormStatus.CLOSED, 0L));
         model.addAttribute("submissionTotal", submissions.countAll());
         model.addAttribute("submissionWeek", submissions.countSince(weekAgo));
-        model.addAttribute("recentForms", all.stream().limit(5)
+        model.addAttribute("recentForms", recent.stream()
                 .map(f -> formRow(f, counts.getOrDefault(f.id(), 0L)))
                 .toList());
         model.addAttribute("recentSubmissions", submissions.findRecent(6).stream()
@@ -120,12 +118,19 @@ public class AdminPageController {
     }
 
     @GetMapping("/forms")
-    public String forms(Model model) {
-        Map<String, Long> counts = forms.submissionCounts();
-        List<FormRow> rows = forms.listAll().stream()
+    public String forms(@RequestParam(name = "page", defaultValue = "1") int page, Model model) {
+        long total = forms.countForms();
+        int totalPages = (int) Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
+        int current = Math.min(Math.max(1, page), totalPages);
+        List<FormDefinition> pageForms = forms.listPage(PAGE_SIZE, (current - 1) * PAGE_SIZE);
+        Map<String, Long> counts = forms.submissionCounts(pageForms.stream().map(FormDefinition::id).toList());
+        List<FormRow> rows = pageForms.stream()
                 .map(f -> formRow(f, counts.getOrDefault(f.id(), 0L)))
                 .toList();
         model.addAttribute("rows", rows);
+        model.addAttribute("page", current);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("total", total);
         model.addAttribute("i18nJson", pageI18n.toJson(LocaleContextHolder.getLocale()));
         model.addAttribute("activeNav", "forms");
         return "admin/forms";

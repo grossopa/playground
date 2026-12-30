@@ -1,0 +1,333 @@
+{
+  "startedAt": "2026-12-30T05:20:25.269Z",
+  "steps": [
+    {
+      "name": "admin logged in",
+      "detail": null
+    },
+    {
+      "name": "builder edits complete",
+      "detail": {
+        "slug": "flow-my9os3d3k5y9"
+      }
+    },
+    {
+      "name": "draft saved",
+      "detail": {
+        "formId": "2e108977-a267-4bb1-9a04-434ee988f4e5",
+        "slug": "flow-my9os3d3k5y9"
+      }
+    },
+    {
+      "name": "form published",
+      "detail": {
+        "publicPath": "/f/flow-my9os3d3k5y9"
+      }
+    },
+    {
+      "name": "public submission stored",
+      "detail": {
+        "reference": "86VYMRQVTJ"
+      }
+    },
+    {
+      "name": "admin verified submission",
+      "detail": {
+        "detailPath": "/admin/submissions/7fd6a4e9-c718-418d-9bd1-577e656127db",
+        "csvBytes": 374
+      }
+    },
+    {
+      "name": "form closed and public page gated",
+      "detail": null
+    },
+    {
+      "name": "form reopened",
+      "detail": null
+    }
+  ],
+  "expectedRejections": [],
+  "base": "http://127.0.0.1:18081",
+  "checks": [
+    {
+      "name": "new builder starts empty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "new builder is not dirty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "preview reflects meta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "dirty flag appears after meta edit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "image upload accepted",
+      "ok": true,
+      "detail": 201
+    },
+    {
+      "name": "image preview shows uploaded upload url",
+      "ok": true,
+      "detail": "/uploads/2d2970e3-9d98-44f6-9317-81f6ea01b8a5.png"
+    },
+    {
+      "name": "layout list has 8 top-level items",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "layout items are buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "section has one nested child",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "field counter shows 5 fields",
+      "ok": true,
+      "detail": "5 个字段"
+    },
+    {
+      "name": "preview shows subheading as h2",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "preview section holds the notes field",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "preview labels reference controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "preview renders the uploaded image",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "mobile preview toggles on",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "desktop preview toggles back",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "saved form is a draft",
+      "ok": true,
+      "detail": "草稿"
+    },
+    {
+      "name": "saved slug kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "publish button offered for draft",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "public link hidden for draft",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "submissions link offered after save",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "builder survives reload with 8 top-level items",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "builder survives reload with nested child",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "published status badge",
+      "ok": true,
+      "detail": "已发布"
+    },
+    {
+      "name": "public link visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "close button offered when published",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "public form loads",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "public form title rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "public form renders theme",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "public form renders subheading h2",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "public form renders image",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "submitted page heading",
+      "ok": true,
+      "detail": "提交成功"
+    },
+    {
+      "name": "submitted page success message",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "submitted page shows reference",
+      "ok": true,
+      "detail": "86VYMRQVTJ"
+    },
+    {
+      "name": "reference sits in done url",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "submissions list loads",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "submissions list contains reference",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "submissions list shows one row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "detail page shows reference",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "detail page shows child name",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "detail page shows parent email",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "detail page shows selected grade",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "detail page shows notes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "detail page shows field label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "csv export status 200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "csv export content type",
+      "ok": true,
+      "detail": "text/csv;charset=UTF-8"
+    },
+    {
+      "name": "csv export contains reference",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "csv export contains answers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "closed status badge",
+      "ok": true,
+      "detail": "已关闭"
+    },
+    {
+      "name": "closed page loads",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "closed page message shown",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "closed page has no form",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "reopened status badge",
+      "ok": true,
+      "detail": "已发布"
+    },
+    {
+      "name": "public form open again after reopen",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "artifact": {
+    "formId": "2e108977-a267-4bb1-9a04-434ee988f4e5",
+    "slug": "flow-my9os3d3k5y9",
+    "reference": "86VYMRQVTJ",
+    "imageUrl": "/uploads/2d2970e3-9d98-44f6-9317-81f6ea01b8a5.png"
+  },
+  "finishedAt": "2026-12-30T05:20:34.865Z",
+  "blockers": [],
+  "warnings": [],
+  "ok": true
+}

@@ -101,6 +101,7 @@
                     <button type="button" class="btn ghost sm" id="btn-add-divider" th:text="#{builder.addDivider}">分割线</button>
                     <button type="button" class="btn ghost sm" id="btn-add-section" th:text="#{builder.addSection}">分组</button>
                     <button type="button" class="btn ghost sm" id="btn-add-image" th:text="#{builder.addImage}">标题图片</button>
+                    <button type="button" class="btn ghost sm" id="btn-add-step" th:text="#{builder.addStep}">步骤</button>
                 </div>
             </section>
 
@@ -220,6 +221,18 @@
                     <p class="hint" th:text="#{builder.sectionHint}">选中分组后添加的字段会放入分组内；分组不支持嵌套。</p>
                 </div>
 
+                <div id="step-form" hidden>
+                    <div class="field-group">
+                        <label for="step-title"><span th:text="#{builder.stepTitle}">步骤标题</span> <span class="req" aria-hidden="true">*</span></label>
+                        <input id="step-title" type="text" maxlength="60" autocomplete="off">
+                    </div>
+                    <div class="field-group">
+                        <label for="step-desc" th:text="#{builder.stepDescription}">步骤说明（可选）</label>
+                        <textarea id="step-desc" rows="2" maxlength="300"></textarea>
+                    </div>
+                    <p class="hint" th:text="#{builder.stepHint}">分步表单的每个步骤单独一页展示；选中步骤后添加的字段会放入该步骤内。步骤只能位于顶层，不能与其他顶层内容混用。</p>
+                </div>
+
                 <div id="image-form" hidden>
                     <div class="field-group">
                         <label for="img-file"><span th:text="#{builder.imageFile}">选择图片</span> <span class="req" aria-hidden="true">*</span></label>
@@ -293,6 +306,6 @@
     </div>
 </main>
 <script th:src="@{/js/portal.js}" defer></script>
-<script th:src="@{/js/builder.js}" defer></script>
+<script th:src="@{/js/builder/main.js}" type="module"></script>
 </body>
 </html>

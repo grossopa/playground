@@ -6,7 +6,9 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -91,10 +93,40 @@ public class FormRepository {
                 .optional();
     }
 
-    public List<FormDefinition> findAll() {
-        return jdbc.sql("SELECT * FROM form_def ORDER BY updated_at DESC")
+    public List<FormDefinition> findPage(int limit, int offset) {
+        return jdbc.sql("""
+                SELECT * FROM form_def
+                 ORDER BY updated_at DESC, id DESC
+                 LIMIT :limit OFFSET :offset
+                """)
+                .param("limit", limit)
+                .param("offset", offset)
                 .query((rs, n) -> map(rs))
                 .list();
+    }
+
+    public List<FormDefinition> findRecent(int limit) {
+        return jdbc.sql("SELECT * FROM form_def ORDER BY updated_at DESC, id DESC LIMIT :limit")
+                .param("limit", limit)
+                .query((rs, n) -> map(rs))
+                .list();
+    }
+
+    public long count() {
+        return jdbc.sql("SELECT COUNT(*) FROM form_def").query(Long.class).single();
+    }
+
+    public Map<FormStatus, Long> countByStatus() {
+        Map<FormStatus, Long> counts = new EnumMap<>(FormStatus.class);
+        jdbc.sql("SELECT status, COUNT(*) AS cnt FROM form_def GROUP BY status")
+                .query(rs -> {
+                    counts.put(FormStatus.valueOf(rs.getString("status")), rs.getLong("cnt"));
+                });
+        return counts;
+    }
+
+    public List<String> findAllSchemaJson() {
+        return jdbc.sql("SELECT schema_json FROM form_def").query(String.class).list();
     }
 
     public List<FormDefinition> findPublished() {

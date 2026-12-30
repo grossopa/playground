@@ -20,4 +20,9 @@ public record BuilderForm(
         FormSettings settings,
         List<FieldDef> fields,
         List<LayoutBlock> layout) {
+
+    public BuilderForm {
+        fields = fields == null ? List.of() : List.copyOf(fields);
+        layout = layout == null ? List.of() : List.copyOf(layout);
+    }
 }

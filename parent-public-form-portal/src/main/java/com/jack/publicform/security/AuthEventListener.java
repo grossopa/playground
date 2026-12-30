@@ -12,6 +12,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.jack.publicform.service.AuditService;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 
 @Component
@@ -20,11 +21,14 @@ public class AuthEventListener {
     private final LoginThrottleService throttle;
     private final AuditService audit;
     private final IpHasher ipHasher;
+    private final MeterRegistry metrics;
 
-    public AuthEventListener(LoginThrottleService throttle, AuditService audit, IpHasher ipHasher) {
+    public AuthEventListener(LoginThrottleService throttle, AuditService audit, IpHasher ipHasher,
+                             MeterRegistry metrics) {
         this.throttle = throttle;
         this.audit = audit;
         this.ipHasher = ipHasher;
+        this.metrics = metrics;
     }
 
     @EventListener
@@ -32,6 +36,7 @@ public class AuthEventListener {
         String username = event.getAuthentication().getName();
         throttle.reset(username);
         audit.record(username, "LOGIN_SUCCESS", "admin_user", null, null, currentIpHash());
+        metrics.counter("portal.admin.login", "result", "success").increment();
     }
 
     @EventListener
@@ -39,6 +44,7 @@ public class AuthEventListener {
         String username = truncate(event.getAuthentication().getName(), 64);
         if (event instanceof AuthenticationFailureLockedEvent) {
             audit.record(username, "LOGIN_BLOCKED", "admin_user", null, "locked", currentIpHash());
+            metrics.counter("portal.admin.login", "result", "locked").increment();
             return;
         }
         if (event instanceof AuthenticationFailureBadCredentialsEvent) {
@@ -46,6 +52,7 @@ public class AuthEventListener {
         }
         audit.record(username, "LOGIN_FAILED", "admin_user", null,
                 event.getClass().getSimpleName(), currentIpHash());
+        metrics.counter("portal.admin.login", "result", "failure").increment();
     }
 
     private String currentIpHash() {

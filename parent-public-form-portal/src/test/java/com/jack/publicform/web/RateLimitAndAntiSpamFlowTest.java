@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import com.jack.publicform.model.FieldType;
 import com.jack.publicform.support.MutableClock;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.Cookie;
 
 @SpringBootTest(properties = {
@@ -51,6 +52,8 @@ class RateLimitAndAntiSpamFlowTest extends IntegrationTestSupport {
 
     @Autowired
     private MutableClock clock;
+    @Autowired
+    private MeterRegistry meterRegistry;
 
     @BeforeEach
     void resetClock() {
@@ -134,6 +137,8 @@ class RateLimitAndAntiSpamFlowTest extends IntegrationTestSupport {
         assertThat(limited.getResponse().getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
         assertThat(limited.getResponse().getHeader("Referrer-Policy")).isEqualTo("no-referrer");
         assertThat(limited.getResponse().getHeader("X-Frame-Options")).isEqualTo("DENY");
+        assertThat(meterRegistry.get("portal.rate_limit.rejected").tag("rule", "submit").counter().count())
+                .isPositive();
         assertThat(countRows("form_submission")).isEqualTo(3);
 
         // The same IP still has its own quota for a different slug.
@@ -201,6 +206,8 @@ class RateLimitAndAntiSpamFlowTest extends IntegrationTestSupport {
                 .andExpect(header().exists("Retry-After"))
                 .andReturn();
         assertThat(html(limited)).contains("请求过于频繁");
+        assertThat(meterRegistry.get("portal.rate_limit.rejected").tag("rule", "login").counter().count())
+                .isPositive();
         assertThat(auditDetails("LOGIN_FAILED")).hasSize(4);
         assertThat(loginThrottle.isLocked(ADMIN_USERNAME)).isFalse();
 

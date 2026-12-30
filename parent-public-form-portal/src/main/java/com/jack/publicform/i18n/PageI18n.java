@@ -16,14 +16,16 @@ public class PageI18n {
 
     private static final List<String> JS_KEYS = List.of(
             "requestFailed", "confirmDeleteDraft", "confirmPublish", "confirmClose", "confirmCloseSimple",
-            "confirmDeleteField", "confirmDeleteBlock", "confirmDeleteSection",
-            "deleteField", "deleteSubheading", "deleteSection", "deleteDivider", "deleteImage",
+            "confirmDeleteField", "confirmDeleteBlock", "confirmDeleteSection", "confirmDeleteStep",
+            "deleteField", "deleteSubheading", "deleteSection", "deleteDivider", "deleteImage", "deleteStep",
             "layoutKindField", "layoutKindSubheading", "layoutKindDivider", "layoutKindSection", "layoutKindImage",
-            "unnamed", "unnamedField", "unnamedSubheading", "unnamedSection", "unnamedImage",
+            "layoutKindStep",
+            "unnamed", "unnamedField", "unnamedSubheading", "unnamedSection", "unnamedImage", "unnamedStep",
             "widthFull", "widthHalf", "widthThird", "childCount",
-            "defaultSubheading", "defaultSection",
+            "defaultSubheading", "defaultSection", "defaultStep",
             "previewTitlePlaceholder", "previewSubheadingPlaceholder", "previewSectionTitlePlaceholder",
-            "previewSectionEmpty", "previewImagePlaceholder", "selectPlaceholder",
+            "previewSectionEmpty", "previewImagePlaceholder", "previewStepTitlePlaceholder", "previewStepEmpty",
+            "stepNeedsEmptyLayout", "selectPlaceholder",
             "imageEmpty", "imageLoaded", "imageUploading", "imageUploaded", "imageTypeInvalid", "imageTooLarge",
             "required", "requiredHintOff",
             "consentAlwaysRequired", "fieldCount", "defaultOption1", "defaultOption2",
@@ -31,6 +33,7 @@ public class PageI18n {
             "minDateLabel", "maxDateLabel", "headingEdit", "headingNew", "subCurrentVersion",
             "subDraftSuffix", "subNew", "slugLocked", "slugHint", "slugPlaceholderNew", "saved",
             "defaultSubmitLabel", "defaultSuccessMessage",
+            "fieldRequired", "listSeparator", "consented",
             "status.published", "status.draft", "status.closed");
 
     private final Messages messages;

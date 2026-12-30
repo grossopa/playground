@@ -43,6 +43,14 @@ public class AdminUserRepository {
                 .update();
     }
 
+    public void updateCredentials(String id, String passwordHash, String displayName) {
+        jdbc.sql("UPDATE admin_user SET password_hash = :passwordHash, display_name = :displayName WHERE id = :id")
+                .param("passwordHash", passwordHash)
+                .param("displayName", displayName)
+                .param("id", id)
+                .update();
+    }
+
     public long count() {
         return jdbc.sql("SELECT COUNT(*) FROM admin_user").query(Long.class).single();
     }

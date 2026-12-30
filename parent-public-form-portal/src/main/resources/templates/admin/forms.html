@@ -82,6 +82,16 @@
             <p class="muted" th:text="#{forms.emptyBody}">点击右上角“新建表单”，通过可视化构建器添加字段并发布。</p>
             <a class="btn primary" th:href="@{/admin/forms/new}" th:text="#{admin.newForm}">新建表单</a>
         </div>
+
+        <nav class="pagination" th:if="${totalPages > 1}" th:aria-label="#{submissions.pagination}">
+            <a class="btn ghost sm" th:if="${page > 1}"
+               th:href="@{/admin/forms(page=${page - 1})}" th:text="#{submissions.prev}">上一页</a>
+            <span class="btn ghost sm disabled" th:if="${page <= 1}" th:text="#{submissions.prev}">上一页</span>
+            <span class="muted small" th:text="#{submissions.pageInfo(${page}, ${totalPages})}">第 1 / 1 页</span>
+            <a class="btn ghost sm" th:if="${page < totalPages}"
+               th:href="@{/admin/forms(page=${page + 1})}" th:text="#{submissions.next}">下一页</a>
+            <span class="btn ghost sm disabled" th:if="${page >= totalPages}" th:text="#{submissions.next}">下一页</span>
+        </nav>
     </section>
 </main>
 <script th:src="@{/js/portal.js}" defer></script>

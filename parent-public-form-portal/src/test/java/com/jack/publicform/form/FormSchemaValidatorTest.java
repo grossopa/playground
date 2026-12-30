@@ -452,6 +452,73 @@ class FormSchemaValidatorTest {
     }
 
     @Test
+    void normalizesStepBlocks() {
+        FormSchema schema = new FormSchema(List.of(text("a", "A"), text("b", "B"), text("c", "C")), List.of(
+                LayoutBlock.step(" 基本信息 ", " 请填写基本信息 ", List.of(
+                        LayoutBlock.field("a", FieldWidth.HALF),
+                        LayoutBlock.section(" 孩子信息 ", " 说明 ", List.of(LayoutBlock.field("b", FieldWidth.HALF))),
+                        LayoutBlock.divider())),
+                LayoutBlock.step("补充信息", null, List.of(LayoutBlock.field("c", null)))));
+        FormSchemaValidator.ValidatedForm validated = validator.validate(
+                new FormRequest("T", "", "", null, schema));
+
+        List<LayoutBlock> layout = validated.schema().layout();
+        assertThat(layout).extracting(LayoutBlock::kind).containsExactly(LayoutBlockKind.STEP, LayoutBlockKind.STEP);
+        assertThat(validated.schema().stepped()).isTrue();
+        LayoutBlock first = layout.get(0);
+        assertThat(first.title()).isEqualTo("基本信息");
+        assertThat(first.description()).isEqualTo("请填写基本信息");
+        assertThat(first.blocks()).extracting(LayoutBlock::kind)
+                .containsExactly(LayoutBlockKind.FIELD, LayoutBlockKind.SECTION, LayoutBlockKind.DIVIDER);
+        assertThat(first.blocks().get(1).title()).isEqualTo("孩子信息");
+        assertThat(first.blocks().get(1).description()).isEqualTo("说明");
+        assertThat(first.blocks().get(1).blocks()).extracting(LayoutBlock::key).containsExactly("b");
+        LayoutBlock second = layout.get(1);
+        assertThat(second.description()).isNull();
+        assertThat(second.blocks()).containsExactly(LayoutBlock.field("c", FieldWidth.FULL));
+        assertThat(validated.schema().effectiveLayout()).isEqualTo(layout);
+    }
+
+    @Test
+    void rejectsInvalidStepBlocks() {
+        List<LayoutBlock> blocks = new ArrayList<>();
+        blocks.add(LayoutBlock.step("  ", null, List.of(LayoutBlock.divider())));
+        blocks.add(LayoutBlock.step("标".repeat(61), "说".repeat(301), List.of(LayoutBlock.divider())));
+        blocks.add(LayoutBlock.step("空步骤", null, List.of()));
+        blocks.add(LayoutBlock.step("外层", null, List.of(
+                LayoutBlock.step("嵌套步骤", null, List.of(LayoutBlock.divider())))));
+        blocks.add(LayoutBlock.step("分组嵌套", null, List.of(
+                LayoutBlock.section("外分组", null, List.of(
+                        LayoutBlock.section("内分组", null, List.of(LayoutBlock.divider())))))));
+        List<String> errors = errorsOf(new FormRequest("T", "", "", null,
+                new FormSchema(List.of(text("a", "A")), blocks)));
+
+        assertThat(errors).contains(
+                "布局元素 #1：步骤标题不能为空",
+                "布局元素 #3：步骤标题不能超过 60 个字符",
+                "布局元素 #3：步骤说明不能超过 300 个字符",
+                "布局元素 #5：步骤至少需要包含 1 个字段或元素",
+                "布局元素 #7：步骤只能位于顶层，不能嵌套在其他元素内",
+                "字段 a 未出现在布局中（每个字段必须且只能出现一次）");
+        assertThat(errors).anyMatch(e -> e.contains("布局元素 #10") && e.endsWith("分组不能嵌套分组"));
+
+        List<FieldDef> fields = new ArrayList<>();
+        List<LayoutBlock> manySteps = new ArrayList<>();
+        for (int i = 0; i < FormSchemaValidator.MAX_STEPS + 1; i++) {
+            fields.add(text("f" + i, "F" + i));
+            manySteps.add(LayoutBlock.step("步骤" + i, null, List.of(LayoutBlock.field("f" + i, FieldWidth.FULL))));
+        }
+        assertThat(errorsOf(new FormRequest("T", "", "", null, new FormSchema(fields, manySteps))))
+                .containsExactly("步骤数量不能超过 6 个");
+
+        List<String> mixed = errorsOf(new FormRequest("T", "", "", null, new FormSchema(
+                List.of(text("a", "A"), text("b", "B")),
+                List.of(LayoutBlock.step("步骤", null, List.of(LayoutBlock.field("a", FieldWidth.FULL))),
+                        LayoutBlock.field("b", FieldWidth.FULL)))));
+        assertThat(mixed).containsExactly("分步表单的顶层只能包含步骤，不能与其他布局元素混用");
+    }
+
+    @Test
     void normalizesTimeWindowAndDefaultsToUnbounded() {
         FormSchemaValidator.ValidatedForm validated = validator.validate(new FormRequest("T", "", "",
                 new FormSettings("提交", "感谢", FormTheme.DEFAULT, " 2026-12-27T09:00 ", " 2026-12-31T18:00 "),

@@ -7,6 +7,8 @@ import java.nio.file.StandardOpenOption;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import com.jack.publicform.config.PortalProperties;
@@ -20,6 +22,8 @@ import com.jack.publicform.form.FormPatterns;
 @Component
 public class ImageStorage {
 
+    private static final Logger log = LoggerFactory.getLogger(ImageStorage.class);
+
     public static final long MAX_BYTES = 5L * 1024 * 1024;
 
     private final Path dir;
@@ -32,7 +36,7 @@ public class ImageStorage {
         Files.createDirectories(dir);
         String name = UUID.randomUUID() + "." + extension;
         Files.write(dir.resolve(name), data, StandardOpenOption.CREATE_NEW);
-        return "/uploads/" + name;
+        return FormPatterns.UPLOAD_URL_PREFIX + name;
     }
 
     public Optional<StoredImage> load(String name) {
@@ -52,6 +56,7 @@ public class ImageStorage {
             };
             return Optional.of(new StoredImage(file, contentType, Files.size(file)));
         } catch (IOException e) {
+            log.warn("Failed to read uploaded image {}", file.getFileName(), e);
             return Optional.empty();
         }
     }

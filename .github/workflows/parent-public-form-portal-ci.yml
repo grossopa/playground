@@ -1,0 +1,49 @@
+name: parent-public-form-portal CI
+
+on:
+  push:
+    paths:
+      - 'parent-public-form-portal/**'
+      - '.github/workflows/parent-public-form-portal-ci.yml'
+  pull_request:
+    paths:
+      - 'parent-public-form-portal/**'
+      - '.github/workflows/parent-public-form-portal-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (mvn verify)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: parent-public-form-portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      # Runs unit + integration tests (H2 and PostgreSQL via Testcontainers), JaCoCo coverage
+      # gate, SpotBugs gate and packages the boot jar.
+      - name: mvn verify
+        run: mvn -B verify
+
+  frontend:
+    name: Frontend (eslint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: parent-public-form-portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: parent-public-form-portal/package-lock.json
+      - run: npm ci
+      - run: npm run lint

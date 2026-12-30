@@ -1,0 +1,264 @@
+{
+  "startedAt": "2026-12-29T09:34:04.731Z",
+  "steps": [
+    {
+      "name": "seeded forms via API",
+      "detail": {
+        "formId": "2dd6b4fd-91c4-4f19-967e-45823de90e03",
+        "imageUrl": "/uploads/ebc01933-c6f7-4344-b88f-7da192e5be5c.png",
+        "closedFormId": "e1af5266-d28b-43b1-b1f1-7e496c8b440e"
+      }
+    },
+    {
+      "name": "public form submitted",
+      "detail": {
+        "donePath": "/f/a11y-full-form/done",
+        "reference": "KFJMQJ379E"
+      }
+    }
+  ],
+  "expectedRejections": [
+    "public http 404: /f/no-such-form-a11y",
+    "public console.error: Failed to load resource: the server responded with a status of 404 ()"
+  ],
+  "base": "https://localhost:18443",
+  "pages": [
+    {
+      "name": "public-form-submitted",
+      "path": "/f/a11y-full-form/done?ref=KFJMQJ379E",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 31
+    },
+    {
+      "name": "public-form-zh",
+      "path": "/f/a11y-full-form?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 41
+    },
+    {
+      "name": "public-form-en",
+      "path": "/f/a11y-full-form?lang=en",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 41
+    },
+    {
+      "name": "public-form-ja",
+      "path": "/f/a11y-full-form?lang=ja",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 41
+    },
+    {
+      "name": "public-form-closed",
+      "path": "/f/a11y-closed-form?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 31
+    },
+    {
+      "name": "public-not-found",
+      "path": "/f/no-such-form-a11y?lang=zh",
+      "status": 404,
+      "violations": [],
+      "incomplete": [],
+      "passes": 26
+    },
+    {
+      "name": "home-zh",
+      "path": "/?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 31
+    },
+    {
+      "name": "home-en",
+      "path": "/?lang=en",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 31
+    },
+    {
+      "name": "login-zh",
+      "path": "/admin/login?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 34
+    },
+    {
+      "name": "login-en",
+      "path": "/admin/login?lang=en",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 34
+    },
+    {
+      "name": "login-ja",
+      "path": "/admin/login?lang=ja",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 34
+    },
+    {
+      "name": "admin-dashboard",
+      "path": "/admin?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [],
+      "passes": 37
+    },
+    {
+      "name": "admin-forms",
+      "path": "/admin/forms?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "name": "admin-builder-new",
+      "path": "/admin/forms/new?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [],
+      "passes": 38
+    },
+    {
+      "name": "admin-builder-edit",
+      "path": "/admin/forms/2dd6b4fd-91c4-4f19-967e-45823de90e03/edit?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 41
+    },
+    {
+      "name": "admin-submissions",
+      "path": "/admin/forms/2dd6b4fd-91c4-4f19-967e-45823de90e03/submissions?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "name": "admin-submission-detail",
+      "path": "/admin/submissions/cc9fab14-6d7c-4325-b4b6-3ef95ba59327?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [],
+      "passes": 37
+    },
+    {
+      "name": "admin-audit",
+      "path": "/admin/audit?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "name": "admin-forms-en",
+      "path": "/admin/forms?lang=en",
+      "status": 200,
+      "violations": [],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "name": "admin-audit-ja",
+      "path": "/admin/audit?lang=ja",
+      "status": 200,
+      "violations": [],
+      "incomplete": [],
+      "passes": 35
+    }
+  ],
+  "summary": {
+    "pages": 20,
+    "violationRules": 0,
+    "violationNodes": 0,
+    "blockingRules": 0,
+    "byRule": {}
+  },
+  "blockers": [],
+  "warnings": [],
+  "finishedAt": "2026-12-29T09:34:41.689Z",
+  "ok": true
+}

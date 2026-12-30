@@ -1,0 +1,35 @@
+public-form-portal 1.0.0 — surefire summary (2026-12-29, mvn -B -o clean verify)
+classes=32 tests=168 failures=0 errors=0
+
+com.jack.publicform.form.FormSchemaValidatorTest: 22 tests, 0 failures, 0 errors
+com.jack.publicform.form.FormTimingTest: 5 tests, 0 failures, 0 errors
+com.jack.publicform.form.SubmissionValidatorTest: 18 tests, 0 failures, 0 errors
+com.jack.publicform.health.UploadStorageHealthIndicatorTest: 2 tests, 0 failures, 0 errors
+com.jack.publicform.i18n.MessageBundleTest: 5 tests, 0 failures, 0 errors
+com.jack.publicform.security.AntiSpamServiceTest: 6 tests, 0 failures, 0 errors
+com.jack.publicform.security.PasswordPolicyTest: 3 tests, 0 failures, 0 errors
+com.jack.publicform.security.RateLimitServiceTest: 5 tests, 0 failures, 0 errors
+com.jack.publicform.security.RedisRateLimitIntegrationTest: 4 tests, 0 failures, 0 errors
+com.jack.publicform.security.SecurityStartupValidatorTest: 4 tests, 0 failures, 0 errors
+com.jack.publicform.service.CsvExporterTest: 5 tests, 0 failures, 0 errors
+com.jack.publicform.web.ActuatorObservabilityHttpTest: 2 tests, 0 failures, 0 errors
+com.jack.publicform.web.AdminFormApiTest: 12 tests, 0 failures, 0 errors
+com.jack.publicform.web.AdminFormsPaginationTest: 3 tests, 0 failures, 0 errors
+com.jack.publicform.web.AdminPagesTest: 5 tests, 0 failures, 0 errors
+com.jack.publicform.web.AdminPasswordRotationTest: 1 tests, 0 failures, 0 errors
+com.jack.publicform.web.AdminTimeZoneFlowTest: 1 tests, 0 failures, 0 errors
+com.jack.publicform.web.AuditFailureFlowTest: 1 tests, 0 failures, 0 errors
+com.jack.publicform.web.AuditIsolationFlowTest: 1 tests, 0 failures, 0 errors
+com.jack.publicform.web.AuthFlowTest: 7 tests, 0 failures, 0 errors
+com.jack.publicform.web.FormTimeWindowFlowTest: 6 tests, 0 failures, 0 errors
+com.jack.publicform.web.I18nFlowTest: 6 tests, 0 failures, 0 errors
+com.jack.publicform.web.I18nHttpTest: 2 tests, 0 failures, 0 errors
+com.jack.publicform.web.LayoutThemeFlowTest: 6 tests, 0 failures, 0 errors
+com.jack.publicform.web.PostgresIntegrationTest: 2 tests, 0 failures, 0 errors
+com.jack.publicform.web.PublicFormFlowTest: 13 tests, 0 failures, 0 errors
+com.jack.publicform.web.RateLimitAndAntiSpamFlowTest: 4 tests, 0 failures, 0 errors
+com.jack.publicform.web.SecurityHardeningHttpTest: 4 tests, 0 failures, 0 errors
+com.jack.publicform.web.SubmissionReferenceRetryTest: 2 tests, 0 failures, 0 errors
+com.jack.publicform.web.TitleImageFlowTest: 5 tests, 0 failures, 0 errors
+com.jack.publicform.web.UploadCleanupServiceTest: 3 tests, 0 failures, 0 errors
+com.jack.publicform.web.UploadHttpTest: 3 tests, 0 failures, 0 errors

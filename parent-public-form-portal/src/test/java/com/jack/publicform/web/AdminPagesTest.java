@@ -79,7 +79,7 @@ class AdminPagesTest extends IntegrationTestSupport {
         MvcResult edit = mockMvc.perform(asAdmin(admin, get("/admin/forms/" + form.id() + "/edit")))
                 .andExpect(status().isOk()).andReturn();
         String editHtml = html(edit);
-        assertThat(editHtml).contains("id=\"builder\"", "data-form=", "/js/builder.js", "comment");
+        assertThat(editHtml).contains("id=\"builder\"", "data-form=", "/js/builder/main.js", "comment");
         assertThat(editHtml).contains("&lt;img src=x onerror=alert(1)&gt; 反馈表");
         assertThat(editHtml).doesNotContain(XSS_TITLE);
         assertThat(editHtml).doesNotContain("<script>alert");
@@ -87,7 +87,7 @@ class AdminPagesTest extends IntegrationTestSupport {
         MvcResult fresh = mockMvc.perform(asAdmin(admin, get("/admin/forms/new")))
                 .andExpect(status().isOk()).andReturn();
         String freshHtml = html(fresh);
-        assertThat(freshHtml).contains("id=\"builder\"", "/js/builder.js",
+        assertThat(freshHtml).contains("id=\"builder\"", "/js/builder/main.js",
                 "&quot;id&quot;:null", "&quot;fields&quot;:[]");
 
         // A visitor submits script and formula payloads.

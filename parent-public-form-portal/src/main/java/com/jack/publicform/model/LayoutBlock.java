@@ -6,9 +6,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * One entry of the form layout. FIELD blocks reference a field key plus its width;
- * SUBHEADING, DIVIDER and SECTION are pure presentation blocks. IMAGE carries an
- * inline base64 data URI plus optional title (figcaption) and alt text. Only
- * SECTION nests child blocks (one level deep).
+ * SUBHEADING, DIVIDER and SECTION are pure presentation blocks. IMAGE carries a
+ * same-origin {@code /uploads/...} URL plus optional title (figcaption) and alt text. STEP
+ * is a top-level wizard step that owns its child blocks. SECTION nests child blocks (one
+ * level deep), either at the root or inside a STEP.
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record LayoutBlock(
@@ -50,5 +51,9 @@ public record LayoutBlock(
     public static LayoutBlock image(FieldWidth width, String image, String title, String alt) {
         return new LayoutBlock(LayoutBlockKind.IMAGE, null, width == null ? FieldWidth.FULL : width,
                 title, null, List.of(), image, alt);
+    }
+
+    public static LayoutBlock step(String title, String description, List<LayoutBlock> blocks) {
+        return new LayoutBlock(LayoutBlockKind.STEP, null, null, title, description, blocks);
     }
 }

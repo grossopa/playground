@@ -6,7 +6,7 @@
   if (root && root.dataset.i18n) {
     try {
       i18n = JSON.parse(root.dataset.i18n) || {};
-    } catch (e) {
+    } catch {
       i18n = {};
     }
   }
@@ -37,7 +37,7 @@
       if (text) {
         try {
           data = JSON.parse(text);
-        } catch (e) {
+        } catch {
           data = null;
         }
       }

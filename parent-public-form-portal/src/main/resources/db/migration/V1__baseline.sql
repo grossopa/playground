@@ -1,4 +1,5 @@
-CREATE TABLE IF NOT EXISTS admin_user (
+-- Baseline schema for public-form-portal (H2 dev/test and PostgreSQL prod compatible).
+CREATE TABLE admin_user (
     id VARCHAR(36) PRIMARY KEY,
     username VARCHAR(64) NOT NULL UNIQUE,
     password_hash VARCHAR(120) NOT NULL,
@@ -7,7 +8,7 @@ CREATE TABLE IF NOT EXISTS admin_user (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS form_def (
+CREATE TABLE form_def (
     id VARCHAR(36) PRIMARY KEY,
     slug VARCHAR(64) NOT NULL UNIQUE,
     title VARCHAR(200) NOT NULL,
@@ -23,9 +24,9 @@ CREATE TABLE IF NOT EXISTS form_def (
     closed_at TIMESTAMP WITH TIME ZONE
 );
 
-CREATE INDEX IF NOT EXISTS idx_form_def_status ON form_def (status);
+CREATE INDEX idx_form_def_status ON form_def (status);
 
-CREATE TABLE IF NOT EXISTS form_submission (
+CREATE TABLE form_submission (
     id VARCHAR(36) PRIMARY KEY,
     reference VARCHAR(20) NOT NULL UNIQUE,
     form_id VARCHAR(36) NOT NULL,
@@ -37,9 +38,9 @@ CREATE TABLE IF NOT EXISTS form_submission (
     CONSTRAINT fk_submission_form FOREIGN KEY (form_id) REFERENCES form_def (id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_submission_form_time ON form_submission (form_id, submitted_at);
+CREATE INDEX idx_submission_form_time ON form_submission (form_id, submitted_at);
 
-CREATE TABLE IF NOT EXISTS audit_log (
+CREATE TABLE audit_log (
     id VARCHAR(36) PRIMARY KEY,
     actor VARCHAR(64) NOT NULL,
     action VARCHAR(64) NOT NULL,
@@ -50,4 +51,4 @@ CREATE TABLE IF NOT EXISTS audit_log (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log (created_at);
+CREATE INDEX idx_audit_created ON audit_log (created_at);

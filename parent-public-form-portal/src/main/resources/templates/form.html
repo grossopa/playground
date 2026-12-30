@@ -9,7 +9,18 @@
 <main class="container public-main narrow">
     <article class="form-card" th:attr="data-theme=${settings.theme().cssId()}">
         <header class="form-head">
-            <p class="hero-kicker">FORM</p>
+            <div class="form-head-top">
+                <p class="hero-kicker">FORM</p>
+                <button type="button" class="pf-print" data-pf-print>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M6 9V2h12v7"></path>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                        <rect x="6" y="14" width="12" height="8"></rect>
+                    </svg>
+                    <span th:text="#{form.printPage}">打印页面</span>
+                </button>
+            </div>
             <h1 th:text="${form.title()}">表单标题</h1>
             <p class="form-desc" th:if="${!form.description().isEmpty()}" th:text="${form.description()}"></p>
         </header>
@@ -20,7 +31,9 @@
             请检查下方标记的字段后重新提交。
         </div>
 
-        <form class="pf-form" th:action="@{/f/{slug}(slug=${form.slug()})}" method="post" novalidate>
+        <form class="pf-form" th:classappend="${stepped ? 'pf-wizard' : ''}"
+              th:action="@{/f/{slug}(slug=${form.slug()})}" method="post" novalidate
+              th:attr="data-i18n=${i18nJson}">
             <input type="hidden" name="_ft" th:value="${formToken}">
             <div class="hp-field" aria-hidden="true">
                 <label><span th:text="#{form.honeypot}">请勿填写此字段</span>
@@ -28,17 +41,74 @@
                 </label>
             </div>
 
-            <div class="pf-grid">
-                <th:block th:replace="~{form-fields :: blocks(${layout}, ${fieldMap}, ${errors}, ${values})}"></th:block>
-            </div>
+            <th:block th:if="${stepped}">
+                <nav class="pf-steps-nav" th:aria-label="#{form.stepsLabel}">
+                    <ol class="pf-steps">
+                        <li class="pf-step" th:each="step, it : ${layout}"
+                            th:classappend="${it.first ? ' is-current' : ''}"
+                            th:aria-current="${it.first ? 'step' : null}"
+                            th:attr="data-step-index=${it.index}">
+                            <span class="pf-step-num" aria-hidden="true" th:text="${it.count}">1</span>
+                            <span class="pf-step-label" th:text="${step.title()}">步骤</span>
+                        </li>
+                        <li class="pf-step pf-ind-review" th:attr="data-step-index=${layout.size()}">
+                            <span class="pf-step-num" aria-hidden="true" th:text="${layout.size() + 1}">2</span>
+                            <span class="pf-step-label" th:text="#{form.stepReview}">审核</span>
+                        </li>
+                        <li class="pf-step pf-ind-confirm" th:attr="data-step-index=${layout.size() + 1}">
+                            <span class="pf-step-num" aria-hidden="true" th:text="${layout.size() + 2}">3</span>
+                            <span class="pf-step-label" th:text="#{form.stepConfirm}">确认</span>
+                        </li>
+                    </ol>
+                </nav>
 
-            <div class="pf-actions">
-                <button type="submit" class="btn primary lg" th:text="${settings.submitButtonLabel()}">提交</button>
-            </div>
+                <section class="pf-step-panel" th:each="step, it : ${layout}"
+                         th:attr="data-step-index=${it.index}"
+                         th:aria-labelledby="'pf_step_' + ${it.index}">
+                    <h2 class="pf-step-title" th:id="'pf_step_' + ${it.index}" tabindex="-1" th:text="${step.title()}">步骤标题</h2>
+                    <p class="pf-step-desc" th:if="${step.description() != null}" th:text="${step.description()}">步骤说明</p>
+                    <div class="pf-grid">
+                        <th:block th:replace="~{form-fields :: blocks(${step.blocks()}, ${fieldMap}, ${errors}, ${values})}"></th:block>
+                    </div>
+                    <div class="pf-step-actions">
+                        <button type="button" class="btn ghost pf-step-back" th:if="${!it.first}"
+                                data-wizard-back th:text="#{form.back}">上一步</button>
+                        <button type="button" class="btn primary pf-step-next" data-wizard-next
+                                th:with="nextTitle=${it.last ? reviewLabel : layout[it.index + 1].title()}"
+                                th:text="#{form.continueTo(${nextTitle})}">下一步</button>
+                    </div>
+                </section>
+
+                <section class="pf-step-panel pf-step-review" th:attr="data-step-index=${layout.size()}" hidden
+                         aria-labelledby="pf_step_review">
+                    <h2 class="pf-step-title" id="pf_step_review" tabindex="-1" th:text="#{form.stepReview}">审核</h2>
+                    <p class="pf-step-desc" th:text="#{form.reviewHint}">请核对下方填写的内容，确认无误后提交。</p>
+                    <div class="pf-review" id="pf-review"></div>
+                    <p class="pf-review-empty muted" id="pf-review-empty" hidden th:text="#{form.reviewEmpty}">没有需要核对的内容。</p>
+                    <div class="pf-step-actions">
+                        <button type="button" class="btn ghost pf-step-back" data-wizard-back th:text="#{form.back}">上一步</button>
+                        <button type="submit" class="btn primary lg" th:text="${settings.submitButtonLabel()}">提交</button>
+                    </div>
+                </section>
+
+                <div class="pf-actions pf-actions-fallback">
+                    <button type="submit" class="btn primary lg" th:text="${settings.submitButtonLabel()}">提交</button>
+                </div>
+            </th:block>
+
+            <th:block th:unless="${stepped}">
+                <div class="pf-grid">
+                    <th:block th:replace="~{form-fields :: blocks(${layout}, ${fieldMap}, ${errors}, ${values})}"></th:block>
+                </div>
+                <div class="pf-actions">
+                    <button type="submit" class="btn primary lg" th:text="${settings.submitButtonLabel()}">提交</button>
+                </div>
+            </th:block>
         </form>
     </article>
     <p class="form-foot muted small" th:text="#{form.privacyNote}">请只填写完成本表单所必需的信息，切勿提交密码、证件号码等敏感数据。</p>
 </main>
 <div th:replace="~{fragments :: publicFooter}"></div>
+<script th:src="@{/js/form.js}" defer></script>
 </body>
 </html>

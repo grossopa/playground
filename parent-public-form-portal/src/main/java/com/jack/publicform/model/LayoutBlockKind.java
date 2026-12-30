@@ -5,5 +5,6 @@ public enum LayoutBlockKind {
     SUBHEADING,
     DIVIDER,
     SECTION,
-    IMAGE
+    IMAGE,
+    STEP
 }

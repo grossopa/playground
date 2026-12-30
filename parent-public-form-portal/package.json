@@ -1,0 +1,19 @@
+{
+  "name": "public-form-portal-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lint tooling for the portal's zero-build frontend (no runtime build step)",
+  "scripts": {
+    "lint": "eslint src/main/resources/static/js",
+    "e2e:a11y": "node scripts/e2e/a11y-audit.cjs",
+    "e2e:flow": "node scripts/e2e/flow-e2e.cjs",
+    "e2e:wizard": "node scripts/e2e/wizard-e2e.cjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright": "^1.60.0"
+  }
+}

@@ -79,7 +79,7 @@ class LayoutThemeFlowTest extends IntegrationTestSupport {
         assertThat(body).contains(
                 "data-theme=\"forest\"",
                 "class=\"pf-grid\"",
-                "class=\"pf-subheading\">基本信息</h3>",
+                "class=\"pf-subheading\">基本信息</h2>",
                 "<legend class=\"pf-section-title\">孩子信息</legend>",
                 "请填写参加活动的孩子",
                 "class=\"pf-divider\"",

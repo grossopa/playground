@@ -1,0 +1,17 @@
+# docker compose -f deploy/docker-compose.yml --env-file <waf.env> ps (2026-12-29)
+NAME                       IMAGE                                                                                                                COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+public-form-portal-app-1   public-form-portal:1.0.0                                                                                             "java -jar app.jar"      app       2 minutes ago   Up 2 minutes (healthy)   8080/tcp
+public-form-portal-db-1    postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd                                  "docker-entrypoint.s…"   db        4 minutes ago   Up 4 minutes (healthy)   5432/tcp
+public-form-portal-waf-1   docker.1ms.run/owasp/modsecurity-crs:nginx@sha256:b27e1333a1f8230cb2c9b52e0f41a5928171e0e7180eb46c232750d57bfaf81f   "/docker-entrypoint.…"   waf       4 minutes ago   Up 2 minutes (healthy)   0.0.0.0:18080->8080/tcp, [::]:18080->8080/tcp, 0.0.0.0:18443->8443/tcp, [::]:18443->8443/tcp
+
+# images
+public-form-portal:1.0.0	a28cdcf15959	597MB
+public-form-portal:0.1.0	0534a5c07957	562MB
+docker.1ms.run/owasp/modsecurity-crs:nginx	b27e1333a1f8	352MB
+
+# image labels (app)
+{"com.docker.compose.project":"public-form-portal","com.docker.compose.service":"app","com.docker.compose.version":"5.8.1","org.opencontainers.image.created":"2026-11-06T10:28:50.132595+00:00","org.opencontainers.image.description":"Public form portal: dynamic forms, submissions, admin, defense in depth","org.opencontainers.image.title":"public-form-portal","org.opencontainers.image.version":"1.0.0"}
+# app container: read-only rootfs + tmpfs + user
+ReadonlyRootfs=true Tmpfs={"/tmp":"rw,noexec,nosuid,size=128m"} User=10001:10001 Memory=805306368 NanoCpus=1500000000
+# app container: restart policy + log driver
+RestartPolicy=unless-stopped LogConfig=json-file {"max-file":"3","max-size":"10m"}

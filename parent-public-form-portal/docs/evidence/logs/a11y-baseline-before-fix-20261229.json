@@ -1,0 +1,739 @@
+{
+  "startedAt": "2026-12-29T09:20:22.942Z",
+  "steps": [
+    {
+      "name": "seeded forms via API",
+      "detail": {
+        "formId": "cd662406-8492-4131-b017-2d5376b1906f",
+        "imageUrl": "/uploads/a5b33cef-f900-4e49-abd9-0a3f2cf7211c.png",
+        "closedFormId": "89b6dfaf-43b9-4987-af7f-6e59a108986d"
+      }
+    },
+    {
+      "name": "public form submitted",
+      "detail": {
+        "donePath": "/f/a11y-full-form/done",
+        "reference": "Z8MCEZYHS2"
+      }
+    }
+  ],
+  "expectedRejections": [],
+  "base": "http://127.0.0.1:18081",
+  "pages": [
+    {
+      "name": "public-form-submitted",
+      "path": "/f/a11y-full-form/done?ref=Z8MCEZYHS2",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 31
+    },
+    {
+      "name": "public-form-zh",
+      "path": "/f/a11y-full-form?lang=zh",
+      "status": 200,
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "h3:nth-child(1)"
+              ],
+              "html": "<h3 class=\"pf-subheading\">基本信息</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 41
+    },
+    {
+      "name": "public-form-en",
+      "path": "/f/a11y-full-form?lang=en",
+      "status": 200,
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "h3:nth-child(1)"
+              ],
+              "html": "<h3 class=\"pf-subheading\">基本信息</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 41
+    },
+    {
+      "name": "public-form-ja",
+      "path": "/f/a11y-full-form?lang=ja",
+      "status": 200,
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "h3:nth-child(1)"
+              ],
+              "html": "<h3 class=\"pf-subheading\">基本信息</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 41
+    },
+    {
+      "name": "public-form-closed",
+      "path": "/f/a11y-closed-form?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 31
+    },
+    {
+      "name": "public-not-found",
+      "path": "/f/no-such-form-a11y?lang=zh",
+      "status": 404,
+      "violations": [],
+      "incomplete": [],
+      "passes": 26
+    },
+    {
+      "name": "home-zh",
+      "path": "/?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 31
+    },
+    {
+      "name": "home-en",
+      "path": "/?lang=en",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 31
+    },
+    {
+      "name": "login-zh",
+      "path": "/admin/login?lang=zh",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 34
+    },
+    {
+      "name": "login-en",
+      "path": "/admin/login?lang=en",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 34
+    },
+    {
+      "name": "login-ja",
+      "path": "/admin/login?lang=ja",
+      "status": 200,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 34
+    },
+    {
+      "name": "admin-dashboard",
+      "path": "/admin?lang=zh",
+      "status": 200,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                ".active[href$=\"admin\"]"
+              ],
+              "html": "<a href=\"/admin\" class=\"active\">仪表盘</a>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.85 (foreground color: #ffffff, background color: #d75956, font size: 10.8pt (14.4px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [],
+      "passes": 37
+    },
+    {
+      "name": "admin-forms",
+      "path": "/admin/forms?lang=zh",
+      "status": 200,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"forms\"]"
+              ],
+              "html": "<a href=\"/admin/forms\" class=\"active\">表单管理</a>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.85 (foreground color: #ffffff, background color: #d75956, font size: 10.8pt (14.4px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "name": "admin-builder-new",
+      "path": "/admin/forms/new?lang=zh",
+      "status": 200,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                ".active[href$=\"forms\"]"
+              ],
+              "html": "<a href=\"/admin/forms\" class=\"active\">表单管理</a>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.85 (foreground color: #ffffff, background color: #d75956, font size: 10.8pt (14.4px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [],
+      "passes": 38
+    },
+    {
+      "name": "admin-builder-edit",
+      "path": "/admin/forms/cd662406-8492-4131-b017-2d5376b1906f/edit?lang=zh",
+      "status": 200,
+      "violations": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-allowed-role?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                ".selected"
+              ],
+              "html": "<li class=\"layout-item selected\" tabindex=\"0\" role=\"button\"><span class=\"field-num layout-icon kind-subheading\">H</span><div class=\"field-info\"><span class=\"field-name\">基本信息</span><span class=\"field-meta muted small\">子标题</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "#layout-list > li:nth-child(2)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">1</span><div class=\"field-info\"><span class=\"field-name\">姓名</span><span class=\"field-meta muted small\">单行文本 · full_name · 必填</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "#layout-list > li:nth-child(3)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">2</span><div class=\"field-info\"><span class=\"field-name\">电子邮箱</span><span class=\"field-meta muted small\">邮箱 · email · 必填 · 半行</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(4)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">3</span><div class=\"field-info\"><span class=\"field-name\">联系电话</span><span class=\"field-meta muted small\">电话 · phone · 必填 · 半行</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(5)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">4</span><div class=\"field-info\"><span class=\"field-name\">年龄</span><span class=\"field-meta muted small\">数字 · age · 必填 · 三分之一行</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(6)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">5</span><div class=\"field-info\"><span class=\"field-name\">出生日期</span><span class=\"field-meta muted small\">日期 · birth · 三分之一行</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(7)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">6</span><div class=\"field-info\"><span class=\"field-name\">就读年级</span><span class=\"field-meta muted small\">下拉选择 · level · 必填 · 三分之一行</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(8)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num layout-icon kind-divider\">—</span><div class=\"field-info\"><span class=\"field-name\">分割线</span><span class=\"field-meta muted small\">分割线</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(9)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num layout-icon kind-image\">▧</span><div class=\"field-info\"><span class=\"field-name\">春季亲子活动横幅</span><span class=\"field-meta muted small\">标题图片</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(10)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num layout-icon kind-subheading\">H</span><div class=\"field-info\"><span class=\"field-name\">补充信息</span><span class=\"field-meta muted small\">子标题</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(11)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">7</span><div class=\"field-info\"><span class=\"field-name\">性别</span><span class=\"field-meta muted small\">单选 · gender · 必填</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(12)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">8</span><div class=\"field-info\"><span class=\"field-name\">兴趣方向</span><span class=\"field-meta muted small\">多选 · topics · 必填</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(13)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">9</span><div class=\"field-info\"><span class=\"field-name\">补充说明</span><span class=\"field-meta muted small\">多行文本 · comments</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(14)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num layout-icon kind-section\">▣</span><div class=\"field-info\"><span class=\"field-name\">学校与监护人</span><span class=\"field-meta muted small\">分组 · 3 项内容</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                ".layout-child:nth-child(1)"
+              ],
+              "html": "<li class=\"layout-item layout-child\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">10</span><div class=\"field-info\"><span class=\"field-name\">学校名称</span><span class=\"field-meta muted small\">单行文本 · school · 必填</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                ".layout-child:nth-child(2)"
+              ],
+              "html": "<li class=\"layout-item layout-child\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">11</span><div class=\"field-info\"><span class=\"field-name\">监护人姓名</span><span class=\"field-meta muted small\">单行文本 · guardian · 必填 · 半行</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                ".layout-child:nth-child(3)"
+              ],
+              "html": "<li class=\"layout-item layout-child\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">12</span><div class=\"field-info\"><span class=\"field-name\">监护人电话</span><span class=\"field-meta muted small\">电话 · guardian_phone · 必填 · 半行</span></div></l",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            },
+            {
+              "target": [
+                "li:nth-child(16)"
+              ],
+              "html": "<li class=\"layout-item\" tabindex=\"0\" role=\"button\"><span class=\"field-num\">13</span><div class=\"field-info\"><span class=\"field-name\">我已知悉并同意以上信息用于本次活动报名</span><span class=\"field-meta muted small\">同意勾选 · consent · 必填</span></div></li>",
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                ".active[href$=\"forms\"]"
+              ],
+              "html": "<a href=\"/admin/forms\" class=\"active\">表单管理</a>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.85 (foreground color: #ffffff, background color: #d75956, font size: 10.8pt (14.4px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": [
+                ".selected > .field-info > .field-meta.small.muted"
+              ],
+              "html": "<span class=\"field-meta muted small\">子标题</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.42 (foreground color: #667085, background color: #fbefee, font size: 10.1pt (13.44px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "h3:nth-child(1)"
+              ],
+              "html": "<h3 class=\"pf-subheading\">基本信息</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "help": "Form elements must have labels",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "input[inputmode=\"decimal\"]"
+              ],
+              "html": "<input class=\"pf-input\" type=\"text\" inputmode=\"decimal\" disabled=\"\">",
+              "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+            },
+            {
+              "target": [
+                "input[type=\"date\"]"
+              ],
+              "html": "<input class=\"pf-input\" type=\"date\" disabled=\"\">",
+              "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+            },
+            {
+              "target": [
+                "fieldset > .pf-grid > .w-full.pf-field > .pf-input[type=\"text\"]"
+              ],
+              "html": "<input class=\"pf-input\" type=\"text\" disabled=\"\">",
+              "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+            },
+            {
+              "target": [
+                ".w-half.pf-field:nth-child(2) > .pf-input[type=\"text\"]"
+              ],
+              "html": "<input class=\"pf-input\" type=\"text\" disabled=\"\">",
+              "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+            }
+          ]
+        },
+        {
+          "id": "list",
+          "impact": "serious",
+          "help": "<ul> and <ol> must only directly contain <li>, <script> or <template> elements",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/list?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "#layout-list"
+              ],
+              "html": "<ul id=\"layout-list\" class=\"layout-list\">",
+              "failureSummary": "Fix all of the following:\n  List element has direct children that are not allowed: [role=button], ul"
+            },
+            {
+              "target": [
+                ".layout-children"
+              ],
+              "html": "<ul class=\"layout-children\">",
+              "failureSummary": "Fix all of the following:\n  List element has direct children that are not allowed: [role=button]"
+            }
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "help": "Select element must have an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                ".w-third.pf-field:nth-child(7) > select"
+              ],
+              "html": "<select class=\"pf-input\" disabled=\"\"><option value=\"\">请选择</option><option value=\"幼儿园\">幼儿园</option><option value=\"小学\">小学</option><option value=\"初中\">初中</option></select>",
+              "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2
+        }
+      ],
+      "passes": 41
+    },
+    {
+      "name": "admin-submissions",
+      "path": "/admin/forms/cd662406-8492-4131-b017-2d5376b1906f/submissions?lang=zh",
+      "status": 200,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                ".active[href$=\"forms\"]"
+              ],
+              "html": "<a href=\"/admin/forms\" class=\"active\">表单管理</a>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.85 (foreground color: #ffffff, background color: #d75956, font size: 10.8pt (14.4px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "name": "admin-submission-detail",
+      "path": "/admin/submissions/381a8010-50ad-4743-ac6b-e6aad77b0dde?lang=zh",
+      "status": 200,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"forms\"]"
+              ],
+              "html": "<a href=\"/admin/forms\" class=\"active\">表单管理</a>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.85 (foreground color: #ffffff, background color: #d75956, font size: 10.8pt (14.4px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [],
+      "passes": 37
+    },
+    {
+      "name": "admin-audit",
+      "path": "/admin/audit?lang=zh",
+      "status": 200,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"audit\"]"
+              ],
+              "html": "<a href=\"/admin/audit\" class=\"active\">审计日志</a>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.85 (foreground color: #ffffff, background color: #d75956, font size: 10.8pt (14.4px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "name": "admin-forms-en",
+      "path": "/admin/forms?lang=en",
+      "status": 200,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"forms\"]"
+              ],
+              "html": "<a href=\"/admin/forms\" class=\"active\">Forms</a>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.85 (foreground color: #ffffff, background color: #d75956, font size: 10.8pt (14.4px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "name": "admin-audit-ja",
+      "path": "/admin/audit?lang=ja",
+      "status": 200,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"audit\"]"
+              ],
+              "html": "<a href=\"/admin/audit\" class=\"active\">監査ログ</a>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.85 (foreground color: #ffffff, background color: #d75956, font size: 10.8pt (14.4px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incomplete": [],
+      "passes": 35
+    }
+  ],
+  "summary": {
+    "pages": 20,
+    "violationRules": 17,
+    "violationNodes": 39,
+    "blockingRules": 12,
+    "byRule": {
+      "heading-order": {
+        "impact": "moderate",
+        "nodes": 4,
+        "pages": [
+          "public-form-zh",
+          "public-form-en",
+          "public-form-ja",
+          "admin-builder-edit"
+        ]
+      },
+      "color-contrast": {
+        "impact": "serious",
+        "nodes": 10,
+        "pages": [
+          "admin-dashboard",
+          "admin-forms",
+          "admin-builder-new",
+          "admin-builder-edit",
+          "admin-submissions",
+          "admin-submission-detail",
+          "admin-audit",
+          "admin-forms-en",
+          "admin-audit-ja"
+        ]
+      },
+      "aria-allowed-role": {
+        "impact": "minor",
+        "nodes": 18,
+        "pages": [
+          "admin-builder-edit"
+        ]
+      },
+      "label": {
+        "impact": "critical",
+        "nodes": 4,
+        "pages": [
+          "admin-builder-edit"
+        ]
+      },
+      "list": {
+        "impact": "serious",
+        "nodes": 2,
+        "pages": [
+          "admin-builder-edit"
+        ]
+      },
+      "select-name": {
+        "impact": "critical",
+        "nodes": 1,
+        "pages": [
+          "admin-builder-edit"
+        ]
+      }
+    }
+  },
+  "blockers": [
+    "public http 404: /f/no-such-form-a11y",
+    "public console.error: Failed to load resource: the server responded with a status of 404 ()"
+  ],
+  "warnings": [],
+  "finishedAt": "2026-12-29T09:20:57.446Z",
+  "ok": false
+}

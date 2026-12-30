@@ -2,6 +2,7 @@ package com.jack.publicform.service;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -55,16 +56,32 @@ public class FormService {
         return forms.findBySlug(slug);
     }
 
-    public List<FormDefinition> listAll() {
-        return forms.findAll();
+    public List<FormDefinition> listPage(int limit, int offset) {
+        return forms.findPage(limit, offset);
+    }
+
+    public List<FormDefinition> listRecent(int limit) {
+        return forms.findRecent(limit);
+    }
+
+    public long countForms() {
+        return forms.count();
+    }
+
+    public Map<FormStatus, Long> formStatusCounts() {
+        return forms.countByStatus();
+    }
+
+    public List<String> allSchemaJson() {
+        return forms.findAllSchemaJson();
     }
 
     public List<FormDefinition> listPublished() {
         return forms.findPublished();
     }
 
-    public Map<String, Long> submissionCounts() {
-        return submissions.countByForm();
+    public Map<String, Long> submissionCounts(Collection<String> formIds) {
+        return submissions.countByFormIds(formIds);
     }
 
     @Transactional

@@ -10,14 +10,23 @@ public record PortalProperties(Admin admin, Security security, Upload upload) {
 
     public PortalProperties {
         if (upload == null) {
-            upload = new Upload("./data/uploads");
+            upload = new Upload("./data/uploads", true, Duration.ofHours(24));
         }
     }
 
     public record Admin(String username, String displayName, String password) {
     }
 
-    public record Upload(String dir) {
+    public record Upload(String dir, boolean cleanupEnabled, Duration orphanRetention) {
+
+        public Upload {
+            if (dir == null || dir.isBlank()) {
+                dir = "./data/uploads";
+            }
+            if (orphanRetention == null || orphanRetention.isNegative()) {
+                orphanRetention = Duration.ofHours(24);
+            }
+        }
     }
 
     public record Security(
@@ -33,6 +42,7 @@ public record PortalProperties(Admin admin, Security security, Upload upload) {
             Duration loginRateWindow,
             int lockoutThreshold,
             Duration lockoutDuration,
-            DataSize maxApiBodySize) {
+            DataSize maxApiBodySize,
+            String rateLimitStore) {
     }
 }

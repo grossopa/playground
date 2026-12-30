@@ -1,0 +1,578 @@
+{
+  "startedAt": "2026-12-30T03:25:41.674Z",
+  "steps": [
+    {
+      "name": "admin logged in",
+      "detail": null
+    },
+    {
+      "name": "builder edits complete",
+      "detail": {
+        "slug": "wizard-my9kol48oz1a"
+      }
+    },
+    {
+      "name": "draft saved",
+      "detail": {
+        "formId": "92b02b16-08ba-491a-bebb-091858b1a8b2",
+        "slug": "wizard-my9kol48oz1a"
+      }
+    },
+    {
+      "name": "form published",
+      "detail": {
+        "publicPath": "/f/wizard-my9kol48oz1a"
+      }
+    },
+    {
+      "name": "public wizard submitted",
+      "detail": {
+        "reference": "2ERE9F2K6D"
+      }
+    },
+    {
+      "name": "admin verified submission",
+      "detail": {
+        "detailPath": "/admin/submissions/11c0ddba-7212-4ff6-b71c-ac3810087ebf"
+      }
+    },
+    {
+      "name": "no-JS fallback verified",
+      "detail": null
+    }
+  ],
+  "expectedRejections": [],
+  "base": "http://127.0.0.1:18081",
+  "checks": [
+    {
+      "name": "add-step control offered for a new form",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "step editor hidden before selecting a step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "add-step guard blocks mixed top-level layouts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "blocked add-step leaves the tree unchanged",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "temporary subheading removed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "preview reflects an ocean theme selection",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "preview reflects meta and default red theme",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "new step opens the step editor with defaults",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "step row and preview placeholder appear",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "preview shows the edited step title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "third step inserted after the selected step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "step delete asks for confirmation naming the step",
+      "ok": true,
+      "detail": "确定删除步骤“临时步骤”及其内部所有内容吗？"
+    },
+    {
+      "name": "deleted step removed from tree and preview",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "tree has two top-level steps with nested children",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "step rows show child counts",
+      "ok": true,
+      "detail": [
+        "步骤 · 2 项内容",
+        "步骤 · 2 项内容"
+      ]
+    },
+    {
+      "name": "field counter shows 5 fields",
+      "ok": true,
+      "detail": "5 个字段"
+    },
+    {
+      "name": "preview renders two step panels in order",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "preview step 1 shows description and two half fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "preview step 2 shows section, options and consent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "saved form is a draft",
+      "ok": true,
+      "detail": "草稿"
+    },
+    {
+      "name": "saved slug kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "builder survives reload with both steps",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "step editor reloads saved title and description",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "published status badge",
+      "ok": true,
+      "detail": "已发布"
+    },
+    {
+      "name": "public link visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "public wizard loads",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "form is marked as wizard",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "theme applied to the wizard card",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "form.js adds the js class",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "step bar shows steps, review and confirmation",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "step bar numbers start at 1",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "first step is current",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "step bar follows the example: flat tabs on a grey track with 26px numbers and 5px state stripe",
+      "ok": true,
+      "detail": {
+        "trackBg": "rgb(238, 241, 244)",
+        "current": {
+          "bg": "rgb(251, 239, 238)",
+          "stripe": "5px rgb(202, 36, 32)",
+          "radius": "0px",
+          "color": "rgb(16, 24, 40)",
+          "numSize": "26px"
+        },
+        "upcoming": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "stripe": "5px rgb(138, 148, 163)",
+          "radius": "0px",
+          "color": "rgb(71, 84, 103)",
+          "numSize": "26px"
+        }
+      }
+    },
+    {
+      "name": "only the first panel is visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "continue buttons name the next step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "continue button sits on the left with the content",
+      "ok": true,
+      "detail": {
+        "nextLeft": 401,
+        "titleLeft": 401
+      }
+    },
+    {
+      "name": "fallback submit hidden when JS works",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "print control is the example-style theme text link with a printer icon",
+      "ok": true,
+      "detail": {
+        "display": "flex",
+        "color": "rgb(202, 36, 32)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "border": "0px",
+        "icon": true,
+        "text": "打印页面"
+      }
+    },
+    {
+      "name": "print button visible and calls window.print",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "empty step 1 stays on step 1",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "required fields get has-error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "client error text shown on both fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "aria-invalid set on invalid controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "focus moves to the first invalid control",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "typing clears that field error only",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "errors cleared once both fields are filled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "continue shows step 2 and hides step 1",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "completed step keeps its number and turns into the dark tick tab",
+      "ok": true,
+      "detail": {
+        "cls": "pf-step is-complete",
+        "num": "1",
+        "label": "参会信息",
+        "bg": "rgb(95, 107, 122)",
+        "stripe": "5px rgb(56, 66, 79)",
+        "cursor": "pointer",
+        "tabindex": "0",
+        "underline": "underline",
+        "tickBg": "rgb(26, 127, 55)",
+        "tickRadius": "50%",
+        "tickCheck": "2px"
+      }
+    },
+    {
+      "name": "step 2 indicator is current",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "back and continue sit side by side on the left like the example",
+      "ok": true,
+      "detail": {
+        "gap": 10,
+        "sameRow": true
+      }
+    },
+    {
+      "name": "focus moves to the step 2 heading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "hovering a completed step previews the current-step tint",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "clicking a completed step returns to it with values kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "keyboard Enter on a completed step goes back too",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "back returns to step 1 with values kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "back resets indicators and numbers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "empty step 2 stays on step 2",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "step 2 required fields flagged",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "errors clear as step 2 is completed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "continue opens the review step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "review indicator is current with two completed steps",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "review groups answers per step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "review rows mirror the answers",
+      "ok": true,
+      "detail": [
+        [
+          "姓名",
+          "小明"
+        ],
+        [
+          "邮箱",
+          "ming@example.com"
+        ],
+        [
+          "参加场次",
+          "上午场"
+        ],
+        [
+          "兴趣方向",
+          "参观、讲座"
+        ],
+        [
+          "我已知悉并同意以上信息仅用于本次活动报名",
+          "已同意"
+        ]
+      ]
+    },
+    {
+      "name": "review rows alternate striping and empty hint is hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "review rows follow the example: bold 220px label column, stripes, underlined step caption",
+      "ok": true,
+      "detail": {
+        "evenBg": "rgb(247, 247, 247)",
+        "dtWeight": "700",
+        "titleLine": "underline",
+        "columns": "220px 398px"
+      }
+    },
+    {
+      "name": "review shows the configured submit label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "back from review returns to step 2",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "review rebuilt after returning",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "confirmation heading",
+      "ok": true,
+      "detail": "提交成功"
+    },
+    {
+      "name": "confirmation success message",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "confirmation shows reference",
+      "ok": true,
+      "detail": "2ERE9F2K6D"
+    },
+    {
+      "name": "reference sits in done url",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "confirmation step bar marks steps done and confirmation current",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "completed confirmation steps keep numbers and show ticks without click affordance",
+      "ok": true,
+      "detail": [
+        {
+          "num": "1",
+          "cursor": "default",
+          "tabindex": null,
+          "tickRadius": "50%",
+          "underline": "none"
+        },
+        {
+          "num": "2",
+          "cursor": "default",
+          "tabindex": null,
+          "tickRadius": "50%",
+          "underline": "none"
+        },
+        {
+          "num": "3",
+          "cursor": "default",
+          "tabindex": null,
+          "tickRadius": "50%",
+          "underline": "none"
+        }
+      ]
+    },
+    {
+      "name": "confirmation print button calls window.print",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "admin submissions list loads",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "admin submissions list contains the reference",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "admin submissions list shows one row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "admin detail shows the wizard answers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "mobile: no horizontal overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "mobile: step bar tabs wrap within the track without overflow",
+      "ok": true,
+      "detail": {
+        "count": 4,
+        "rows": 1,
+        "contained": true
+      }
+    },
+    {
+      "name": "mobile: step 2 visible without overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "no-JS: all step panels and the fallback submit are visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "no-JS: step bar, step buttons, review panel and print hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "no-JS: fallback submit completes and confirmation shows the step bar",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "artifact": {
+    "formId": "92b02b16-08ba-491a-bebb-091858b1a8b2",
+    "slug": "wizard-my9kol48oz1a",
+    "reference": "2ERE9F2K6D"
+  },
+  "finishedAt": "2026-12-30T03:25:59.914Z",
+  "blockers": [],
+  "warnings": [],
+  "ok": true
+}

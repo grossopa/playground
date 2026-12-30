@@ -9,6 +9,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.LocaleResolver;
 
 import com.jack.publicform.config.PortalProperties;
+import com.jack.publicform.config.SecurityConfig;
 import com.jack.publicform.form.FormPatterns;
 import com.jack.publicform.i18n.Messages;
 
@@ -16,6 +17,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import io.micrometer.core.instrument.MeterRegistry;
 
 /**
  * Per-IP rate limiting for the two unauthenticated POST entry points (public submission and admin login).
@@ -31,14 +34,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final IpHasher ipHasher;
     private final Messages messages;
     private final LocaleResolver localeResolver;
+    private final MeterRegistry metrics;
 
     public RateLimitFilter(RateLimitService limiter, PortalProperties properties, IpHasher ipHasher,
-                           Messages messages, LocaleResolver localeResolver) {
+                           Messages messages, LocaleResolver localeResolver, MeterRegistry metrics) {
         this.limiter = limiter;
         this.properties = properties;
         this.ipHasher = ipHasher;
         this.messages = messages;
         this.localeResolver = localeResolver;
+        this.metrics = metrics;
     }
 
     @Override
@@ -49,7 +54,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if ("POST".equalsIgnoreCase(request.getMethod())) {
             String path = ClientInfo.path(request);
             PortalProperties.Security security = properties.security();
-            if ("/admin/login".equals(path)) {
+            if (SecurityConfig.ADMIN_LOGIN_PATH.equals(path)) {
                 rule = "login";
                 decision = limiter.tryAcquire("login:" + ClientInfo.ip(request),
                         security.loginRateLimit(), security.loginRateWindow());
@@ -60,6 +65,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             }
         }
         if (decision != null && !decision.allowed()) {
+            metrics.counter("portal.rate_limit.rejected", "rule", rule).increment();
             log.warn("Rate limit exceeded rule={} path={} ipHash={}", rule, ClientInfo.path(request),
                     ipHasher.hash(ClientInfo.ip(request)));
             writeTooManyRequests(response, decision.retryAfterSeconds(), localeResolver.resolveLocale(request));
@@ -77,35 +83,42 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String title = messages.get(locale, "ratelimit.title");
         String message = messages.get(locale, "ratelimit.message", Long.toString(retryAfterSeconds));
         String home = messages.get(locale, "ratelimit.home");
-        String langLabel = html(messages.get(locale, "nav.language"));
+        String langLabel = messages.get(locale, "nav.language");
         String links = String.join("\n",
                 langLink(lang, "zh", "zh-CN", "中文"),
                 langLink(lang, "en", "en", "English"),
                 langLink(lang, "ja", "ja", "日本語"));
-        response.getWriter().write("""
+        String page = """
                 <!DOCTYPE html>
-                <html lang="%s">
+                <html lang="{{lang}}">
                 <head>
                   <meta charset="UTF-8">
                   <meta name="viewport" content="width=device-width, initial-scale=1">
-                  <title>%s</title>
+                  <title>{{title}}</title>
                   <link rel="stylesheet" href="/css/app.css">
                 </head>
                 <body class="simple-page">
                   <main class="simple-card">
                     <p class="simple-code">429</p>
-                    <h1>%s</h1>
-                    <p>%s</p>
-                    <p><a href="/">%s</a></p>
+                    <h1>{{title}}</h1>
+                    <p>{{message}}</p>
+                    <p><a href="/">{{home}}</a></p>
                     <div class="lang-switch-wrap">
-                      <div class="lang-switch" role="group" aria-label="%s">
-                %s
+                      <div class="lang-switch" role="group" aria-label="{{langLabel}}">
+                {{links}}
                       </div>
                     </div>
                   </main>
                 </body>
                 </html>
-                """.formatted(locale.toLanguageTag(), html(title), html(title), message, html(home), langLabel, links));
+                """
+                .replace("{{lang}}", locale.toLanguageTag())
+                .replace("{{title}}", html(title))
+                .replace("{{message}}", message)
+                .replace("{{home}}", html(home))
+                .replace("{{langLabel}}", html(langLabel))
+                .replace("{{links}}", links);
+        response.getWriter().write(page);
     }
 
     private static String langLink(String current, String tag, String hreflang, String label) {

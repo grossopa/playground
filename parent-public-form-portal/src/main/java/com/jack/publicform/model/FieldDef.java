@@ -16,7 +16,7 @@ public record FieldDef(
         FieldConstraints constraints) {
 
     public FieldDef {
-        options = options == null ? List.of() : options;
+        options = options == null ? List.of() : List.copyOf(options);
         constraints = constraints == null ? FieldConstraints.NONE : constraints;
     }
 }

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import com.jack.publicform.config.PortalProperties;
 
 @Component
-public class HmacService {
+public final class HmacService {
 
     private static final String ALGORITHM = "HmacSHA256";
 

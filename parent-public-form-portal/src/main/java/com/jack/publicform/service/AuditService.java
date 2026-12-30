@@ -19,6 +19,8 @@ public class AuditService {
 
     private static final Logger log = LoggerFactory.getLogger(AuditService.class);
 
+    public static final String PUBLIC_ACTOR = "public";
+
     private final AuditRepository repository;
     private final Clock clock;
 

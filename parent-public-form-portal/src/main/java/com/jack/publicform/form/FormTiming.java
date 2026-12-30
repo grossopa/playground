@@ -19,7 +19,7 @@ import com.jack.publicform.model.FormSettings;
  * while {@code opensAt <= now < closesAt}.
  */
 @Component
-public class FormTiming {
+public final class FormTiming {
 
     private static final DateTimeFormatter DISPLAY_FORMAT = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm");
 

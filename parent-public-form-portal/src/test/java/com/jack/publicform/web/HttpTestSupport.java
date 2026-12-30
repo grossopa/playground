@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -62,6 +63,26 @@ abstract class HttpTestSupport {
             builder.header(headers[i], headers[i + 1]);
         }
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Logs in through the real form-login flow and returns the raw XSRF token for API calls.
+     */
+    protected String loginAsAdminOverHttp() throws Exception {
+        HttpResponse<String> page = get("/admin/login");
+        assertThat(page.statusCode()).as("login page").isEqualTo(200);
+        String csrf = hiddenField(page.body(), "_csrf");
+        HttpResponse<String> login = post("/admin/login", "application/x-www-form-urlencoded",
+                "username=" + URLEncoder.encode(ADMIN_USERNAME, StandardCharsets.UTF_8)
+                        + "&password=" + URLEncoder.encode(ADMIN_PASSWORD, StandardCharsets.UTF_8)
+                        + "&_csrf=" + URLEncoder.encode(csrf, StandardCharsets.UTF_8));
+        assertThat(login.statusCode()).as("login redirect").isIn(302, 303);
+        assertThat(header(login, "Location")).endsWith("/admin");
+        HttpResponse<String> dashboard = get("/admin");
+        assertThat(dashboard.statusCode()).as("dashboard").isEqualTo(200);
+        String token = cookieValue("XSRF-TOKEN");
+        assertThat(token).as("XSRF-TOKEN cookie after login").isNotNull();
+        return token;
     }
 
     protected static String header(HttpResponse<?> response, String name) {

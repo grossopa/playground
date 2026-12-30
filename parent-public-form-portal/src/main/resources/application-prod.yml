@@ -1,23 +1,40 @@
 # Production profile: start with --spring.profiles.active=prod
-# Required environment variables: PORTAL_ADMIN_PASSWORD, PORTAL_APP_SECRET (>= 32 random chars)
-# Optional: PORTAL_ADMIN_USERNAME, PORTAL_DB_URL / PORTAL_DB_USERNAME / PORTAL_DB_PASSWORD
+# Required environment variables: PORTAL_ADMIN_PASSWORD, PORTAL_APP_SECRET (>= 32 random chars),
+# PORTAL_DB_PASSWORD. Production targets PostgreSQL; H2 is only used for local dev/test.
+# Optional: PORTAL_ADMIN_USERNAME, PORTAL_DB_URL / PORTAL_DB_USERNAME
 spring:
   datasource:
-    url: ${PORTAL_DB_URL:jdbc:h2:file:./data/portal;DB_CLOSE_ON_EXIT=FALSE}
-    username: ${PORTAL_DB_USERNAME:sa}
-    password: ${PORTAL_DB_PASSWORD:}
-  sql:
-    init:
-      mode: always
+    url: ${PORTAL_DB_URL:jdbc:postgresql://localhost:5432/portal}
+    username: ${PORTAL_DB_USERNAME:portal}
+    password: ${PORTAL_DB_PASSWORD}
 
 server:
   # Trust X-Forwarded-* only because the app is expected to sit behind the WAF / reverse proxy
-  # on a private network. Never expose this port directly to the internet in prod.
+  # on a private network. With "framework" strategy request.getRemoteAddr() (used for per-IP
+  # rate limiting) and generated URLs honor X-Forwarded-For / X-Forwarded-Proto, so the proxy
+  # must overwrite (not append to) client-supplied forwarding headers. Never expose this port
+  # directly to the internet in prod.
   forward-headers-strategy: framework
+  tomcat:
+    accesslog:
+      # One access-log line per request on stdout; the leading field is the request id that
+      # RequestIdFilter also writes into every application log line and the response header.
+      enabled: true
+      directory: /dev
+      prefix: stdout
+      suffix: ""
+      buffered: false
+      rotate: false
+      pattern: '%{X-Request-Id}i %a %t "%r" %s %b %Dus'
   servlet:
     session:
       cookie:
         secure: true
+
+logging:
+  structured:
+    format:
+      console: ecs
 
 portal:
   admin:
@@ -28,3 +45,5 @@ portal:
     cookie-secure: true
     hsts-enabled: true
     strict: true
+    # Multi-replica rate limiting: set PORTAL_RATE_LIMIT_STORE=redis and point Spring Data Redis
+    # at the shared instance via SPRING_DATA_REDIS_HOST / SPRING_DATA_REDIS_PORT / SPRING_DATA_REDIS_PASSWORD.

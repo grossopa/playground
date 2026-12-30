@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs exclusions. Every entry is a documented false positive:
+  1. Spring-managed singleton beans receive their collaborators through constructor injection.
+     The injected beans are container singletons; defensively copying them would break the
+     framework wiring and serves no security purpose.
+  2. Hand-wired servlet filters / security handlers that are created once in SecurityConfig and
+     only hold thread-safe singletons (Messages, LocaleResolver, IpHasher).
+  3. HttpSecurity.build() declares "throws Exception"; the signature cannot be narrowed.
+-->
+<FindBugsFilter>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Or>
+            <Annotation name="org.springframework.stereotype.Service"/>
+            <Annotation name="org.springframework.stereotype.Component"/>
+            <Annotation name="org.springframework.stereotype.Repository"/>
+            <Annotation name="org.springframework.stereotype.Controller"/>
+            <Annotation name="org.springframework.web.bind.annotation.RestController"/>
+            <Annotation name="org.springframework.web.bind.annotation.ControllerAdvice"/>
+            <Annotation name="org.springframework.web.bind.annotation.RestControllerAdvice"/>
+            <Annotation name="org.springframework.context.annotation.Configuration"/>
+        </Or>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Or>
+            <Class name="com.jack.publicform.security.ApiAwareAccessDeniedHandler"/>
+            <Class name="com.jack.publicform.security.ApiAwareAuthenticationEntryPoint"/>
+            <Class name="com.jack.publicform.security.ApiRequestGuardFilter"/>
+            <Class name="com.jack.publicform.security.RateLimitFilter"/>
+            <Class name="com.jack.publicform.security.RedisRateLimitStore"/>
+        </Or>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP"/>
+        <Class name="com.jack.publicform.security.ApiRequestGuardFilter$LimitedRequest"/>
+        <Method name="getInputStream"/>
+    </Match>
+    <Match>
+        <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"/>
+        <Class name="com.jack.publicform.config.SecurityConfig"/>
+        <Method name="securityFilterChain"/>
+    </Match>
+</FindBugsFilter>

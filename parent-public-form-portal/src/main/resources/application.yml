@@ -9,10 +9,8 @@ spring:
     hikari:
       maximum-pool-size: 10
       connection-timeout: 5000
-  sql:
-    init:
-      mode: always
-      schema-locations: classpath:schema.sql
+  flyway:
+    locations: classpath:db/migration
   servlet:
     multipart:
       enabled: true
@@ -66,6 +64,10 @@ portal:
     # Original uploaded title images (PNG/JPEG/WebP, max 5 MB each). In the container this lives
     # under /app/data/uploads, inside the same portal-data volume as the H2 database.
     dir: ${PORTAL_UPLOAD_DIR:./data/uploads}
+    # Scheduled removal of uploaded images no longer referenced by any form schema.
+    cleanup-enabled: true
+    orphan-retention: 24h
+    cleanup-cron: "0 30 3 * * *"
   admin:
     username: ${PORTAL_ADMIN_USERNAME:admin}
     display-name: ${PORTAL_ADMIN_DISPLAY_NAME:系统管理员}
@@ -75,6 +77,8 @@ portal:
     cookie-secure: false
     hsts-enabled: false
     strict: false
+    # memory = per-instance counters; redis = shared sliding-window counters across replicas.
+    rate-limit-store: ${PORTAL_RATE_LIMIT_STORE:memory}
     token-min-fill: 1500ms
     token-max-age: 12h
     submit-rate-limit: 5
@@ -85,7 +89,24 @@ portal:
     lockout-duration: 10m
     max-api-body-size: 256KB
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    # Redis is an optional rate-limit store; keep it out of the aggregate health when unused.
+    redis:
+      enabled: false
+
 logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
   level:
     root: INFO
     com.jack.publicform: INFO

@@ -1,5 +1,6 @@
 target/
 data/
+node_modules/
 *.iml
 .idea/
 .vscode/

@@ -656,3 +656,445 @@ ADMIN_PASS="$PORTAL_ADMIN_PASSWORD" APP_SECRET="$PORTAL_APP_SECRET" \
 - 本机无 `deploy/.env`：从运行中应用容器的环境变量提取所需键到权限 600 的临时 env 文件供 `compose --env-file` 使用（未打印、未入库）；`docker compose up` 输出的环境差异日志含密钥，已删除且未进入 `docs/evidence/`（已对其余入库日志做固定串扫描，密钥命中 0）。
 - WAF 冒烟与上传回归后 WAF 栈保持运行（app / waf 均 healthy）；本地验证用 jar（端口 18082）已停止。
 - 本轮应用侧改动：`ApiRequestGuardFilter`、`PortalLocaleResolver`、`application.yml`、3 个消息束、新增 `UploadHttpTest`、`README.md`、本报告。
+
+# 2026-12-29 生产化（P0–P4）
+
+被测对象：`public-form-portal` 1.0.0（生产栈 `docker compose -f deploy/docker-compose.yml --env-file <waf.env>`：`waf` + `app` + `db`，`SPRING_PROFILES_ACTIVE=prod`，HTTPS :18443 / HTTP :18080 / PostgreSQL 15）。范围：按「productionize 全部代码，采用高质量标准」批准的 5 项取舍执行 P0–P4——① 允许新增依赖（Actuator/Micrometer Prometheus、Flyway、spring-boot-starter-data-redis、JaCoCo、SpotBugs、Testcontainers、ESLint/Playwright/axe-core）；② PostgreSQL 为生产第一目标（H2 仅 dev/test）；③ `deploy/` 与 CI 门禁（`mvn verify` 内建 JaCoCo/SpotBugs/Testcontainers）纳入；④ 限流可插拔（默认内存，Redis 可选）+ 孤儿图片清理定时任务 + RBAC 不做；⑤ 运行时零构建手写 JS，只加 ESLint + 模块拆分 + E2E 脚本入库。文档同步：`README.md`（1.0.0）、新建 [docs/RUNBOOK.md](../RUNBOOK.md)、本章节。
+
+## 1. P0 质量门禁（JaCoCo + SpotBugs）
+
+| 步骤 | 读数 | 日志 |
+| --- | --- | --- |
+| 基线 `mvn -B -o verify` | Tests run: **142**, Failures: 0, Errors: 0, Skipped: 0；SpotBugs **BugInstance size is 39**；**BUILD FAILURE**（01:17 min） | [logs/mvn-verify-baseline-p0-20261229.log](logs/mvn-verify-baseline-p0-20261229.log) |
+| 排除 2 个 Medium 后 `mvn -B -o spotbugs:check` | **BugInstance size is 0**；BUILD SUCCESS | [logs/mvn-spotbugs-after-p0-20261229.log](logs/mvn-spotbugs-after-p0-20261229.log) |
+
+- JaCoCo 0.8.16 挂 `verify`：`prepare-agent` + `report` + `check`（`LINE ≥ 0.90`、`BRANCH ≥ 0.75`）。
+- SpotBugs 4.10.5.0 挂 `verify`：`effort Max`、`threshold Low`、`failOnError=true`、`excludeFilterFile=config/spotbugs-exclude.xml`。
+- 两处排除/修复：`RedisRateLimitStore` 构造器保存外部 `StringRedisTemplate`（`EI_EXPOSE_REP2`，记录在 `config/spotbugs-exclude.xml`）；`UploadCleanupService` 对 `DirectoryStream` 迭代路径 `getFileName()` 可能为 null（改为 `Objects.requireNonNull(file.getFileName(), "directory entry")`，未加排除）。
+
+## 2. P1 数据层（Flyway + PostgreSQL 生产默认 + Testcontainers）
+
+- 新增 `spring-boot-starter-flyway` + `flyway-database-postgresql` 12.11.0 与 `spring-boot-starter-data-redis`；删除 `schema.sql`，改为 `src/main/resources/db/migration/V1__baseline.sql`（`admin_user` / `form_def` / `form_submission` / `audit_log` 四表及索引，H2 与 PostgreSQL 通用 DDL）；`spring.flyway.locations=classpath:db/migration`。
+- `application-prod.yml`：数据源 `${PORTAL_DB_URL:jdbc:postgresql://localhost:5432/portal}` / `${PORTAL_DB_USERNAME:portal}` / `${PORTAL_DB_PASSWORD}`；`SecurityStartupValidator` 新增「生产模式要求使用 PostgreSQL（PORTAL_DB_URL 需以 jdbc:postgresql: 开头）」。
+- `deploy/docker-compose.yml` 新增 `db` 服务（`postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd`，卷 `pgdata`，`pg_isready` 健康检查，仅 `backend` 内网）；`app` 依赖 `db: condition: service_healthy`，`PORTAL_DB_URL` 默认 `jdbc:postgresql://db:5432/${PORTAL_DB_NAME:-portal}`。
+- 新增测试：`PostgresIntegrationTest`（Testcontainers `postgres:15`，2 个：`flywayMigratedHttpLifecycleWorksOnPostgres` 在真实 PG 上经 Flyway 迁移后跑完整 HTTP 生命周期，`duplicateReferenceRetryWorksWithinSavepointOnPostgres` 验证参考编号冲突在 savepoint 内重试；`@Testcontainers(disabledWithoutDocker = true)`）；`RedisRateLimitIntegrationTest` 4 个（Testcontainers `redis:7-alpine`：`allowsUpToLimitThenDeniesWithRetryAfter`、`retryAfterReflectsOldestEntryInWindow`、`keysAreIndependentAndResetClearsState`、`entriesExpireOneByOneInSlidingWindow`——Lua 滑动窗口、键前缀 `portal:ratelimit:`、过期与重置）。
+- `mvn -B -o verify`：Tests run: **149**, Failures: 0, Errors: 0；JaCoCo `All coverage checks have been met.`；SpotBugs 0；BUILD SUCCESS（01:26 min）——[logs/mvn-verify-p1-20261229.log](logs/mvn-verify-p1-20261229.log)。
+
+## 3. P2 可观测性
+
+- 新增 `spring-boot-starter-actuator` + `micrometer-registry-prometheus`；`management.endpoints.web.exposure.include: health,prometheus`；`endpoint.health.show-details: never`、`probes.enabled: true`；`management.health.redis.enabled: false`（可选 Redis 不参与聚合健康）。
+- 安全路由：`.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()`；`/actuator/**` 归入 `hasRole("ADMIN")`（`/actuator/prometheus` 匿名 303 → `/admin/login`，管理员会话 200）。
+- 新增 `UploadStorageHealthIndicator`（`/actuator/health` 的 `uploadStorage` 探测上传目录可创建且可写，只读/满卷时 DOWN）与 `UploadStorageHealthIndicatorTest` 2 个。
+- `RequestIdFilter`：校验入站 `X-Request-Id`（`[A-Za-z0-9._-]{8,64}`，否则生成 32 位 hex），写入 MDC `requestId`、回显响应头；`logging.pattern.correlation: "[%X{requestId:-}] "`。
+- `application-prod.yml`：`logging.structured.format.console: ecs`（ECS JSON，`service.name=public-form-portal`、`service.version=1.0.0`，MDC `requestId` 作为顶层字段如 `"requestId":"06cf8ef8…"` 出现在请求日志行）；`server.tomcat.accesslog`（`directory: /dev`、`prefix: stdout`、pattern `'%{X-Request-Id}i %a %t "%r" %s %b %Dus'`）。
+- `ActuatorObservabilityHttpTest` 2 个：`healthProbesArePublicWithoutDetailsAndPrometheusNeedsAdmin`（health/探针公开且不泄露细节/组件、prometheus 匿名不可读而管理员可读）、`requestIdIsEchoedOrGeneratedOnEveryResponse`（合法入站 `X-Request-Id` 原样回显，非法/缺失时生成新 ID）。
+- 实测（prod 栈，见 [logs/observability-prod-20261229.txt](logs/observability-prod-20261229.txt)）：经 WAF `GET /actuator/health` → HTTP/2 200 `{"groups":["liveness","readiness"],"status":"UP"}`（响应带 `x-request-id`、`x-content-type-options: nosniff`、HSTS、CSP、`X-Frame-Options: DENY`、`Server: nginx`）；匿名 `GET /actuator/prometheus` → 303 `/admin/login`；管理员会话 → 200 `text/plain;version=0.0.4;charset=utf-8`，**476 行**，含 `hikaricp_connections_active{pool="HikariPool-1"} 0.0`、`http_server_requests_seconds_count{…uri="/"} 5`、`jvm_memory_used_bytes{area="heap",id="Eden Space"} 1.4603024E7`；`X-Request-Id: audit-req-0001` 回显并在 access log 首列出现：`audit-req-0001 172.22.0.4 [29/Dec/2026:09:33:42 +0000] "GET / HTTP/1.1" 200 1741 681762us`；app 日志 29 条 ECS JSON 行，示例 `{"@timestamp":"2026-12-29T09:32:41.871439428Z","log":{"level":"INFO","logger":"com.jack.publicform.PublicFormPortalApplication"},"process":{"pid":1,"thread":{"name":"main"}},"service":{"name":"public-form-portal","version":"1.0.0"},"message":"Starting PublicFormPortalApplication v1.0.0 using Java 25.0.5.1 with PID 1 (/app/app.jar started by portal in /app)","tags":["COMMONS-LOGGING"],"ecs":{"version":"8.11"}}`。
+
+## 4. P3 安全补强
+
+- **限流存储可插拔**：`RateLimitStore` 接口 + `InMemoryRateLimitStore`（默认，原行为不变）+ `RedisRateLimitStore`（ZSET 滑动窗口 Lua 脚本，`portal:ratelimit:` 前缀，服务端原子执行，时钟由调用方注入）；`portal.security.rate-limit-store=${PORTAL_RATE_LIMIT_STORE:memory}`，`SecurityConfig` 按值选择，`redis` 模式缺少可用连接配置时启动失败，非法值报错。`RateLimitFilter`/`RateLimitService` 上层接口不变。
+- **孤儿上传清理**：`UploadCleanupService`（`@Scheduled(cron = "${portal.upload.cleanup-cron:0 30 3 * * *}")`）扫描 `portal.upload.dir`，仅删除命名匹配 `FormPatterns.UPLOAD_FILE_PATTERN`、未被任何表单 `schema_json` 引用、`mtime` 早于 `orphan-retention`（默认 24h）的普通文件；`cleanup-enabled` 开关；删除数 >0 时 INFO 日志。`UploadCleanupServiceTest` 3 个：`deletesOnlyOldUnreferencedUploads`（只删旧且未被引用的上传文件）、`scheduledCleanupDelegatesToTheSameLogic`（定时入口走同一逻辑）、`disabledCleanupAndMissingDirectoryAreNoOps`（关闭开关或目录不存在时安全返回 0）。
+- **管理员密码轮换**：`AdminAccountInitializer` 启动时比较 `PORTAL_ADMIN_PASSWORD`/显示名，不一致即重新 BCrypt 并更新同一账号（幂等、不重复建号）；`AdminPasswordRotationTest` 1 个。
+- `PasswordPolicyTest` 3 个、`SecurityStartupValidatorTest` 4 个（覆盖 prod 要求 PostgreSQL、密钥/密码/CSRF 严格项）。
+- P3 首跑 `mvn -B -o test`：**Tests run: 168, Failures: 3, Errors: 0**（`ActuatorObservabilityHttpTest.healthProbesArePublicWithoutDetailsAndPrometheusNeedsAdmin` 1 个——探针端点期望 200 的实际状态不符；`UploadCleanupServiceTest.scheduledCleanupDelegatesToTheSameLogic` 与 `deletesOnlyOldUnreferencedUploads` 2 个——文件时间/清理计数断言不符；修正测试夹具与配置后重跑全绿），过程记录 [logs/mvn-test-p3-first-run-20261229.log](logs/mvn-test-p3-first-run-20261229.log)；修复后 `mvn -B -o verify`：Tests run: **168**, Failures: 0, Errors: 0；JaCoCo met；SpotBugs 0；BUILD SUCCESS（01:46 min）——[logs/mvn-verify-p3-20261229.log](logs/mvn-verify-p3-20261229.log)。
+
+## 5. P4 结构与收尾
+
+### 5.1 后端拆分与前端 ES 模块
+
+- `FormSchemaValidator` 拆分为 `FormSchemaValidator`（入口与整体编排）+ `SchemaTexts`（文本长度/空白校验与文案）+ `FieldValidator`（字段定义）+ `LayoutValidator`（布局引用/结构/数量限制），校验异常仍为 `SchemaValidationException`；`FormSchemaValidatorTest` 22 个行为与文案保持不变。
+- 前端运行时零构建：`static/js/builder.js` 拆为原生 ES 模块 `static/js/builder/{main,actions,views,model,labels,store,i18n}.js`（`import`/`export`），`portal.js`（共享 `t()`/Cookie/XSRF 请求）与 `admin.js` 保留；`MessageBundleTest` 递归扫描 `static/js/**` 校验 `t('…')` 键存在（三语键集合/占位符一致不变）。
+- 新增 ESLint 10 flat config（`eslint.config.mjs`，浏览器 + ES modules globals）；`npm run lint` → 0 error / 0 warning（[logs/eslint-20261229.log](logs/eslint-20261229.log)）。
+
+### 5.2 可访问性（axe-core）修复
+
+脚本 `scripts/e2e/a11y-audit.cjs`（`@axe-core/playwright`，tags `wcag2a, wcag2aa, wcag21a, wcag21aa, best-practice`，critical/serious 即失败）与 `scripts/e2e/lib.cjs` 入库（`npm run e2e:a11y` / `npm run e2e:flow`）。审计 20 个页面：公开门户（zh/en）、公开表单（zh/en/ja）、提交成功页、已关闭页、404 页、登录页（zh/en/ja）、后台仪表盘/表单列表/新建构建器/编辑构建器/提交列表/提交详情/审计（zh，另表单列表 en、审计 ja）。
+
+| 指标 | 修复前（基线） | 修复后（本地 + 经 WAF） |
+| --- | --- | --- |
+| 页面数 | 20 | 20 |
+| 违规规则 | 17 | **0** |
+| 违规节点 | 39 | **0** |
+| critical+serious 规则 | 12 | **0** |
+| blockers（脚本追踪） | 2（404 预期拒绝未标记） | **0** |
+| 退出码 | 非零 | 0 |
+
+基线明细（[logs/a11y-baseline-before-fix-20261229.json](logs/a11y-baseline-before-fix-20261229.json)）：`heading-order` moderate 4 节点（预览子标题 `h3` 紧跟在 `h1` 后）；`color-contrast` serious 10（后台导航激活项白字在 `--primary` `#ca2420` 上、`--muted #667085` 在 `#fbefee` 上等）；`aria-allowed-role` minor 18（`li[role=button]`）；`label` critical 4（预览控件无关联 label）；`select-name` critical 1（预览 select 无名称）；`list` serious 2（`ul` 直接含 `div`/结构异常）。
+
+修复内容：
+- `builder/views.js` + `app.css`：结构树项由 `li[role=button][tabindex]` 改为 `li.layout-item > button.layout-item-btn`（`aria-current="true"` 标记选中；SECTION 的子列表 `ul.layout-children` 嵌套在父 `li` 内，`li.layout-child` 递归）；`.layout-item` 恢复为纯卡片容器，`.layout-item-btn` 全宽透明按钮、`:focus-visible` 2px 主色轮廓。
+- `builder/views.js`：预览字段 `id="pv_<n>"`（模块级 `previewSeq`，每次 `renderPreview` 归零）并与 `label[for]` 关联（TEXT/TEXTAREA/SELECT 及单值 input；RADIO/CHECKBOX/CONSENT 组不设 `for`，沿用 `role="radiogroup"`/`role="group"` `aria-label`）；预览子标题 `h3` → `h2`（`form-fields.html` 同步改为 `<h2 class="pf-subheading">`，`LayoutThemeFlowTest` 断言同步更新）。
+- `app.css`：`.admin-nav a.active` 背景改 `var(--primary-hover)`（`#a51d1a`，白字对比度 7.56:1）；`--muted` 由 `#667085` 改为 `#5b6472`（在 `--primary-soft #fbefee` 上 5.33:1）。
+- `a11y-audit.cjs`：`/f/no-such-form-a11y` 404 预期拒绝在审计前设置 `tracker.expectRejection = true`（审计后 250ms 复位）。
+
+修复后实测：本地（`http://127.0.0.1:18081`，新 H2 库）与经 WAF（prod 栈 `https://localhost:18443`，seeded form `2dd6b4fd-91c4-4f19-967e-45823de90e03`、提交参考编号 `KFJMQJ379E`、详情 `cc9fab14-6d7c-4325-b4b6-3ef95ba59327`）均 `{"pages":20,"violationRules":0,"violationNodes":0,"blockingRules":0,"byRule":{}}`、0 blockers、exit 0——[logs/a11y-audit-20261229.json](logs/a11y-audit-20261229.json)、[logs/a11y-audit-20261229.log](logs/a11y-audit-20261229.log)。
+
+### 5.3 浏览器黄金路径 E2E（`flow-e2e.cjs`）
+
+`scripts/e2e/flow-e2e.cjs`（`npm run e2e:flow`，slug `flow-<base36 时间戳+随机>` 可重复执行）单脚本跑通：管理员登录 → `/admin/forms/new` 建表（标题「春季亲子运动会报名」、slug、描述、提交按钮、成功文案、主题 FOREST；子标题「基本信息」；TEXT `child_name` 必填、EMAIL `parent_email` 必填、SELECT `grade` 选项 幼儿园/小学/初中 必填；分隔线；图片块真实 multipart 上传 201，预览 `src` 匹配 `^/uploads/[0-9a-f-]+\.png$`；分组「补充信息」+ 说明，内含 TEXTAREA `notes`；重选分组后加顶层 CONSENT `consent`）→ 结构树断言（8 个顶层 `li.layout-item`、9 个 `button.layout-item-btn`、1 个 `ul.layout-children > li.layout-child`、字段计数 5、预览 1 个 `h2.pf-subheading`、分组内 1 个 `.pf-field`、4 个 `label.pf-label[for]`、1 个 `figure.pf-image img`；手机/桌面预览切换 `#preview-stage.is-mobile`）→ 保存草稿（跳转 `/admin/forms/<uuid>/edit`，状态「草稿」，slug 保留，`#btn-publish` 可见、`#btn-public` 隐藏、`#btn-submissions` 可见，刷新后 8 顶层/1 子项保持）→ 发布（「已发布」，`#btn-public` href `/f/<slug>`，`#btn-close` 可见）→ 匿名 390×844 视口打开 `?lang=zh`（200；`h1`=标题；`article.form-card[data-theme="forest"]`；`h2.pf-subheading`；`img[alt="孩子们在操场上参加运动会"]`；填写 王小明 / parent@example.com / 小学 / 希望参加下午场次。 / 勾选 consent，等待 1800ms 提交）→ 成功页 `/f/<slug>/done?ref=`（`h1`=提交成功、`.success-msg`、`.ref-box code` 匹配 `^[A-Z0-9]{6,}$` 且与 URL `ref` 一致）→ 后台提交列表（200、含参考编号、1 行）→ 提交详情（含参考编号/王小明/parent@example.com/小学/备注/「孩子姓名」标签）→ `GET /admin/forms/<id>/export.csv`（200、`text/csv`、374 字节、含参考编号与答案）→ 关闭（确认对话框，状态「已关闭」，公开页 200 含「该表单已停止收集」且无 `#f_child_name`）→ 重新开放（「已发布」，公开页恢复 `#f_child_name`）。
+
+| 运行 | 结果 | 读数 |
+| --- | --- | --- |
+| 经 WAF（prod 栈 `https://localhost:18443`） | **checks 54 / passed 54 / blockers 0 / warnings 0**，exit 0 | slug `flow-my8ifbptwyj8`、formId `b38bf0a8-275a-4f73-873c-1e8197e9e5a4`、reference `CJTD66BRS4`、detail `657f46b6-9d66-4328-b3d0-8eab1d32f536`、csvBytes 374——[logs/flow-e2e-20261229.json](logs/flow-e2e-20261229.json)、[logs/flow-e2e-20261229.log](logs/flow-e2e-20261229.log) |
+| 本地 jar（`http://127.0.0.1:18081`，临时 H2） | 全通过（54/54，0 blockers） | slug `flow-my8i62uuqw89`、reference `BT6D43Y8VW` |
+
+（首跑失败一次：CONSENT 由 `addField` 未显式填 `#f-key` 时自动生成 `consent_5`，脚本改为显式填写 `consent` 后 54/54 通过。）
+
+### 5.4 Docker 加固与 prod 栈
+
+- `deploy/Dockerfile` 改为多阶段：`ARG JRE_IMAGE=eclipse-temurin:25-jre@sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa`；`java -Djarmode=tools -jar app.jar extract --layers` 提取分层后分别 `COPY --chown=portal:portal` `dependencies/`、`spring-boot-loader/`、`snapshot-dependencies/`、`application/`；非 root 用户 `10001:10001`、`/app/data` 归属 portal；OCI labels（title / description / version 1.0.0）；`EXPOSE 8080`；`ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -Djava.io.tmpdir=/tmp"`；`ENTRYPOINT ["java", "-jar", "app.jar"]`。
+- 排障记录：首次重建后 app 反复 unhealthy，日志 `Could not find or load main class org.springframework.boot.loader.launch.JarLauncher`。根因：Spring Boot 4.2 `tools extract --layers` 产物是 thin 布局（`application/<name>.jar` 带 `Main-Class: com.jack.publicform.PublicFormPortalApplication` 与指向 `lib/…` 的 `Class-Path` 清单；`dependencies/lib/` 共 101 个 jar；`spring-boot-loader/`、`snapshot-dependencies/` 为空，不存在 loader 类）。本地 `/tmp/pfp-thin`（`app.jar` + 软链 `lib/`）用 `java -jar app.jar --server.port=18099` 验证 `/actuator/health` UP 后，将 ENTRYPOINT 改为 `["java","-jar","app.jar"]` 并加注释；重建后 db/app/waf 全部 healthy。
+- `.dockerignore` 追加 `docs/`、`scripts/`；`pom.xml` 版本 0.1.0 → **1.0.0**（jar 52,305,602 字节）。
+- `docker compose ... ps`（[logs/compose-prod-20261229.txt](logs/compose-prod-20261229.txt)）：`public-form-portal-app-1` `public-form-portal:1.0.0` `"java -jar app.jar"` **healthy**（`ReadonlyRootfs=true`、`Tmpfs={"/tmp":"rw,noexec,nosuid,size=128m"}`、`User=10001:10001`、`Memory=805306368`、`NanoCpus=1500000000`、`RestartPolicy=unless-stopped`、`LogConfig=json-file {"max-file":"3","max-size":"10m"}`；镜像 597MB；labels `org.opencontainers.image.title=public-form-portal`、`version=1.0.0`）；`public-form-portal-db-1` `postgres:15@sha256:868b5ee…1ccd` **healthy**；`public-form-portal-waf-1` `docker.1ms.run/owasp/modsecurity-crs:nginx@sha256:b27e1333…f81f` **healthy**（`0.0.0.0:18080->8080`、`0.0.0.0:18443->8443`）。
+- Flyway（prod 启动日志）：`Migrating schema "public" to version "1 - baseline"`、`Successfully applied 1 migration`；PostgreSQL 表 `admin_user audit_log flyway_schema_history form_def form_submission`。
+- 同一 prod 栈 WAF 冒烟 `./deploy/waf-smoke.sh`（经 `https://localhost:18443`）：**PASS=52 FAIL=0**，exit 0；form_id `cafdfe1f-1108-4eee-a1c5-fcfecc16103d`、slug `waf-smoke-1798536828`、refs `F3SHPN2C3Y,BRKS3FQJJN,Q8AGN4XV7X`——[logs/waf-smoke-prod-20261229.txt](logs/waf-smoke-prod-20261229.txt)。
+
+### 5.5 文档与证据
+
+- `README.md` 全面同步 1.0.0（技术栈、三服务架构、PostgreSQL/Flyway、Docker 加固、环境变量表、可观测性/限流/孤儿清理安全设计、路由表、数据模型、168 测试基线、a11y、flow-e2e、prod 读数、已知限制、目录结构）。
+- 新建 `docs/RUNBOOK.md`：拓扑与数据位置、首次部署与升级、密钥/密码轮换（管理员密码、应用密钥、DB 口令 `ALTER USER`、TLS）、备份恢复（`pg_dump -Fc` + `portal-data` 卷 tar）、Flyway 规范、可观测性（health/prometheus/ECS/access log/X-Request-Id、抓取注意）、限流与反自动化（memory/redis、Redis 故障 fail-closed）、上传与孤儿清理、受信代理与真实 IP、WAF 运维、故障排查表、E2E 用法。
+- 归档日志至 `docs/evidence/logs/*20261229*`（见下表）；`package.json` 增加 `e2e:a11y` / `e2e:flow` scripts。
+
+## 6. 最终回归读数（2026-12-29）
+
+| 验证 | 命令 | 读数 | 证据 |
+| --- | --- | --- | --- |
+| 后端全量 | `mvn -B -o clean verify` | Tests run: **168**, Failures: 0, Errors: 0, Skipped: 0（32 类）；`All coverage checks have been met.`；`BugInstance size is 0`；`BUILD SUCCESS`（01:52 min） | [logs/mvn-verify-p4-20261229.log](logs/mvn-verify-p4-20261229.log)、[logs/surefire-summary-p4-20261229.txt](logs/surefire-summary-p4-20261229.txt) |
+| 前端 lint | `npm run lint` | 0 error / 0 warning（exit 0） | [logs/eslint-20261229.log](logs/eslint-20261229.log) |
+| WAF 冒烟（PG prod 栈） | `./deploy/waf-smoke.sh`（BASE=https://localhost:18443） | PASS=52 FAIL=0（exit 0） | [logs/waf-smoke-prod-20261229.txt](logs/waf-smoke-prod-20261229.txt) |
+| axe 可访问性（经 WAF） | `BASE=https://localhost:18443 OUT=… npm run e2e:a11y` | 20 页，violationRules 0，violationNodes 0，blockingRules 0，blockers 0（exit 0）；修复前基线 17 规则/39 节点/12 blocking | [logs/a11y-audit-20261229.json](logs/a11y-audit-20261229.json)、[logs/a11y-audit-20261229.log](logs/a11y-audit-20261229.log)、[logs/a11y-baseline-before-fix-20261229.json](logs/a11y-baseline-before-fix-20261229.json) |
+| 黄金路径 E2E（经 WAF） | `BASE=https://localhost:18443 OUT=… npm run e2e:flow` | checks 54 / passed 54 / blockers 0 / warnings 0（exit 0），csvBytes 374 | [logs/flow-e2e-20261229.json](logs/flow-e2e-20261229.json)、[logs/flow-e2e-20261229.log](logs/flow-e2e-20261229.log) |
+| prod 栈状态 | `docker compose ... ps` + `docker inspect` | app / db / waf 三服务 healthy，加固项与 OCI labels 见 5.4 | [logs/compose-prod-20261229.txt](logs/compose-prod-20261229.txt) |
+| 可观测性实测 | 经 WAF curl health/prometheus + request-id | health 200 `status UP`；匿名 prometheus 303，管理员 476 行；request-id 贯穿响应头/access log；ECS JSON 含顶层 requestId | [logs/observability-prod-20261229.txt](logs/observability-prod-20261229.txt) |
+
+各阶段构建日志：[logs/mvn-verify-baseline-p0-20261229.log](logs/mvn-verify-baseline-p0-20261229.log)（142 tests + 39 BugInstance + BUILD FAILURE）、[logs/mvn-spotbugs-after-p0-20261229.log](logs/mvn-spotbugs-after-p0-20261229.log)（0）、[logs/mvn-verify-p1-20261229.log](logs/mvn-verify-p1-20261229.log)（149 tests）、[logs/mvn-test-p3-first-run-20261229.log](logs/mvn-test-p3-first-run-20261229.log)（168 tests / 3 failures）、[logs/mvn-verify-p3-20261229.log](logs/mvn-verify-p3-20261229.log)（168 tests）、[logs/mvn-verify-p4-20261229.log](logs/mvn-verify-p4-20261229.log)（168 tests）。
+
+## 7. 复现命令
+
+```bash
+cd /Users/jack/source/playground/parent-public-form-portal
+
+# 1) 全量门禁（测试 + JaCoCo + SpotBugs）与镜像
+mvn -B -o clean verify
+
+# 2) 生产栈（需要含 PORTAL_* 与 WAF_* 的 env 文件；本机使用 /tmp/pfp-smoke/waf.env，权限 600，值不打印）
+docker compose -f deploy/docker-compose.yml --env-file <waf.env> up -d --build
+docker compose -f deploy/docker-compose.yml --env-file <waf.env> ps
+
+# 3) WAF 冒烟（52 项）
+set -a && . <waf.env> && set +a
+ADMIN_PASS="$PORTAL_ADMIN_PASSWORD" APP_SECRET="$PORTAL_APP_SECRET" \
+  BASE="https://localhost:${WAF_HTTPS_PORT:-8443}" HTTP_BASE="http://localhost:${WAF_HTTP_PORT:-8080}" \
+  ./deploy/waf-smoke.sh
+
+# 4) 前端 lint 与浏览器 E2E（脚本读取 BASE / ADMIN_USER / ADMIN_PASS / OUT / 可选 CHROMIUM_EXEC）
+npm run lint
+set -a && . <waf.env> && set +a
+BASE="https://localhost:${WAF_HTTPS_PORT}" ADMIN_USER="$PORTAL_ADMIN_USERNAME" ADMIN_PASS="$PORTAL_ADMIN_PASSWORD" \
+  OUT=docs/evidence/logs/a11y-audit-$(date +%Y%m%d).json npm run e2e:a11y    # 固定 slug，重跑需新库
+BASE="https://localhost:${WAF_HTTPS_PORT}" ADMIN_USER="$PORTAL_ADMIN_USERNAME" ADMIN_PASS="$PORTAL_ADMIN_PASSWORD" \
+  OUT=docs/evidence/logs/flow-e2e-$(date +%Y%m%d).json npm run e2e:flow     # 随机 slug，可重复
+```
+
+## 8. 环境说明与限制
+
+- 本机无 `deploy/.env`：使用权限 600 的临时 env 文件（含 `PORTAL_*`、`WAF_*`，值为非默认强随机串；未打印、未入库）经 `--env-file` 传入；监听 `18443/18080` 的 prod 栈在本轮结束后保持运行；本地验证用临时 jar（18081，`/tmp/pfp-p4` 与 `/tmp/pfp-p4-fix`）已停止。
+- 本机 Playwright 1.60 期望的 Chromium 版本与缓存（1169）不一致，E2E 通过 `CHROMIUM_EXEC=/Users/jack/Library/Caches/ms-playwright/chromium_headless_shell-1169/chrome-mac/headless_shell` 运行；`a11y-audit.cjs` 对同一数据库非幂等，重跑需新的 H2/PostgreSQL 库；`flow-e2e.cjs` 可重复执行。
+- 旧 POC 的 H2 数据不迁移到 PostgreSQL，也不提供迁移工具（若原 `portal-data` 卷仍在，其中的 `portal.mv.db` 不再被 pg 模式使用）；`public-form-portal:0.1.0` 旧镜像保留未删。
+- `RedisRateLimitStore` 的 `EI_EXPOSE_REP2` 通过 `config/spotbugs-exclude.xml` 排除（Spring 注入的共享 `StringRedisTemplate` bean 属预期持有），其余 SpotBugs 发现全部在代码层修复。
+- 多实例（水平扩展）不在本轮验证范围：代码支持 `PORTAL_RATE_LIMIT_STORE=redis`（含 Redis 不可用 fail-closed）与共享上传卷，但未在 compose 中实测多副本。
+
+# 2026-12-30 分步表单（向导）功能
+
+## 1. 范围与结果总览
+
+| 阶段 | 结果 | 证据 |
+| --- | --- | --- |
+| 全量门禁 `mvn -B -o clean verify` | **173 tests / 33 classes / 0 failures / 0 errors / 6 skipped**（2 个 Testcontainers 测试类无 Docker 自动跳过）；JaCoCo `All coverage checks have been met.`；SpotBugs 0 BugInstance / 0 error；`BUILD SUCCESS`；jar `target/public-form-portal-1.0.0.jar` 52,313,401 字节 sha256 `83d8898c3d6d072c25e6ea346d99f160a7c54985335801a44102c2eaa802d02e` | [logs/surefire-summary-steps-20261230.txt](logs/surefire-summary-steps-20261230.txt)、[logs/mvn-verify-steps-20261230.log](logs/mvn-verify-steps-20261230.log) |
+| ESLint `npm run lint` | 0 error / 0 warning（`EXIT=0`）；`node --check src/main/resources/static/js/form.js` 通过 | [logs/eslint-20261230.log](logs/eslint-20261230.log) |
+| 分步表单浏览器 E2E `scripts/e2e/wizard-e2e.cjs` | **76/76 checks / 0 blockers / 0 warnings** | [logs/wizard-e2e-result-20261230.json](logs/wizard-e2e-result-20261230.json)、[logs/wizard-e2e-run-20261230.log](logs/wizard-e2e-run-20261230.log)、截图 `screenshots/wizard-01…08` |
+| 黄金路径回归 `scripts/e2e/flow-e2e.cjs` | **54/54 checks / 0 blockers / 0 warnings** | [logs/flow-e2e-20261230.json](logs/flow-e2e-20261230.json)、[logs/flow-e2e-20261230.log](logs/flow-e2e-20261230.log) |
+| 可访问性审计 `scripts/e2e/a11y-audit.cjs`（20 → 25 页） | **25 页 0 违规规则 / 0 节点 / 0 blocking**，exit 0；预期拒绝 2 = 不存在表单 404 页请求 1 + 其浏览器 console 404 提示 1 | [logs/a11y-audit-20261230.json](logs/a11y-audit-20261230.json)、[logs/a11y-audit-20261230.log](logs/a11y-audit-20261230.log) |
+| 本地 jar 运行日志 | 0 条 `ERROR`/`Exception`（`/tmp/pfp-wizard-e2e/app.log`，临时目录；运行后本地 jar 已停止） | — |
+
+需求来源：两张 Nomura 活动页（nomura-tech-ski-summit-questionnaire、gbn-wilg-panel-event）的多步骤报名/问卷向导。本轮实现：带编号的步骤条（当前/已完成/确认状态）、每步「下一步：<下一步标题>」/「上一步」、逐步必填校验与错误高亮、审核步汇总、确认步、打印页面、无 JS 降级与打印样式；并与门户现有主题/三段语言/构建器实时预览保持一致。
+
+## 2. 实现摘要
+
+- **模型与校验**：`LayoutBlockKind` 新增 `STEP`；`LayoutBlock` 增加 `title` / `description` / `blocks`（步骤内可放 FIELD、SECTION、SUBHEADING、DIVIDER、IMAGE）；`FormSchema.stepped()`（首个有效块为 STEP）；`LayoutValidator` 处理 STEP（只能顶层、递归计数、分组不嵌套分组、步骤内不可再嵌套步骤、至少 1 个元素、标题 ≤ 60 / 说明 ≤ 300、每表单 ≤ 6 步）；`FormSchemaValidator` 顶层 STEP 与其他元素混用报 `schema.stepsMixed`（「分步表单的顶层只能包含步骤，不能与其他布局元素混用」），步骤数计入 80 个布局元素总限。
+- **公开表单模板**（`templates/form.html`、`form-fields.html`）：`<form class="pf-form pf-wizard">`；`nav.pf-steps-nav > ol.pf-steps > li.pf-step[data-step-index]`（步骤 0..N-1，审核指示项 `li.pf-step.pf-ind-review` 索引 N，确认指示项 `li.pf-step.pf-ind-confirm` 索引 N+1，首项 `is-current` + `aria-current="step"`）；`section.pf-step-panel[data-step-index][aria-labelledby]` 内含 `h2.pf-step-title[id=pf_step_i][tabindex=-1]`、可选 `.pf-step-desc`、`.pf-grid`、`.pf-step-actions`（back `data-wizard-back` / next `data-wizard-next`，文案「下一步：<下一步标题>」/「下一步：审核」）；审核面板 `section.pf-step-panel.pf-step-review[data-step-index=N] hidden`（`#pf_step_review`、`#pf-review`、`#pf-review-empty`、上一步 + 提交按钮）；兜底 `.pf-actions.pf-actions-fallback`；页头「打印页面」`.pf-print[data-pf-print]`；`data-i18n` 含 `fieldRequired`/`listSeparator`/`consented`；加载 `/js/form.js`（`defer`）；无内联样式/脚本。
+- **确认页**（`templates/submitted.html`）：仅分步表单渲染 `nav.pf-steps-nav > ol.pf-steps.pf-steps-done`（各步与审核 `is-complete` + ✓，确认 `is-current aria-current="step"` 编号 N+2）；`.done-actions` 增加「打印页面」。
+- **前端向导**（`static/js/form.js`，零依赖 IIFE）：为 `<html>` 加 `js` 类；全局绑定 `[data-pf-print]` → `window.print()`；取 `form.pf-wizard`、`.pf-step-panel.pf-step-review`（`reviewIndex < 1` 直接返回）；初始步骤为首个含 `.pf-field.has-error` 的服务端回显步骤，否则 0；`setIndicator` 切换 `is-complete`（数字变 ✓）/`is-current`/`aria-current="step"` 并复位编号；`show(index, focus)` 切换 `panel.hidden` 并聚焦当前步骤标题；`validatePanel` 按 `data-field-type` 校验 `data-required="true"` 字段（RADIO/CHECKBOX 任一选中、CONSENT 勾选、SELECT 非空、其余 trim 非空），`markInvalid` 加 `.has-error`、所有控件 `aria-invalid="true"`、追加 `p.pf-error[data-client-error]`（`t('fieldRequired')`）并聚焦首个错误控件，`input`/`change` 时清除该字段错误；点击 `data-wizard-next`/`data-wizard-back` 前进/后退，`submit` 在非审核步被拦截并尝试前进；`buildReview` 用 DOM API + `textContent` 按步骤分组生成 `section.pf-review-group > h3.pf-review-title + dl.pf-review-list > div.pf-review-row(.is-even) > dt + dd`（CHECKBOX 以 `t('listSeparator')` 连接，CONSENT 显示 `t('consented')`，空步骤跳过，`#pf-review-empty` 相应隐藏）。
+- **构建器**（`static/js/builder/{main,actions,views,model,labels}.js`）：新增「步骤」按钮 `#btn-add-step` 与步骤编辑表单 `#step-form`（`#step-title` maxlength 60、`#step-desc`）；`appendBlock` 将新字段放入选中的步骤或最后一个步骤、在选中步骤后插入新步骤、顶层已有非步骤元素时 `addStep` 以 `#builder-alert` 提示 `stepNeedsEmptyLayout`；结构树步骤行 `▤ 步骤 · N 项内容`、删除确认 `confirmDeleteStep`、预览渲染 `section.pf-step-panel > h2.pf-step-title` + 说明 + `.pf-grid`（空步骤占位 `.preview-step-empty`）；`toApiLayout` 输出 SECTION/STEP 嵌套 JSON。
+- **样式**（`static/css/app.css`）：步骤条（`.pf-steps`、`.pf-step`、`.pf-step-num`、`.pf-step-label`、`.is-current`、`.is-complete`、`.pf-steps-done`）、面板标题（`.pf-step-title::before` 竖条、`:focus-visible` 轮廓）、`.pf-step-actions`（默认隐藏，`html.js` 下 flex，主按钮右对齐）、`html:not(.js) .pf-steps-nav, html:not(.js) .pf-step-review{display:none!important}`、`html.js .pf-wizard .pf-actions-fallback{display:none}`、审核分组/列表/条纹行（`.pf-review-row.is-even` `--surface-2`）、`.pf-print` 默认隐藏/`html.js` 显示、≤720px 步骤条 `flex: 1 1 calc(50% - 3px)` 两行排布、`@media print` 隐藏步骤条/分步按钮/兜底按钮/审核面板并强制 `.pf-step-panel[hidden]{display:block!important}`。
+- **文案**：`messages.properties` / `messages_en.properties` / `messages_ja.properties` 与 `PageI18n` `JS_KEYS` 新增 `form.stepsLabel / stepReview / stepConfirm / back / continueTo / reviewHint / reviewEmpty / printPage`（en：Form steps / Review / Confirmation / Back / Continue to: {0} / Print page 等）与 `js.fieldRequired / listSeparator / consented / childCount / layoutKindStep / unnamedStep / deleteStep / stepNeedsEmptyLayout / confirmDeleteStep / defaultStep`；`MessageBundleTest` 三语键与占位符一致通过。
+- **测试**：`FormSchemaValidatorTest` +2（共 24）；新增 `SteppedFormFlowTest` 3 个（向导存储与渲染、普通表单不渲染向导、步骤文本 XSS 转义与构建器步骤控件）；`a11y-audit.cjs` 新增分步表单（种子 `a11y-stepped-form`）与分步构建器审计页共 5 页（20 → 25）。
+
+## 3. 浏览器 E2E 捕获的缺陷与修复（指标项类名冲突）
+
+- **现象**：wizard E2E 首轮构建器部分全部通过；进入已发布的分步公开页后步骤条渲染正常，但「仅第一个面板可见」检查失败——面板 1 仍可见，且页面无任何 console error / pageerror，`html.js` 已添加、`form.js` 200 且与源码一致。
+- **根因**：`form.html` 步骤条「审核」指示项 `<li class="pf-step pf-step-review" data-step-index="N">` 与审核面板 `<section class="pf-step-panel pf-step-review">` 共用类名 `pf-step-review`。在 `form.pf-wizard` 内文档顺序上指示项 `<li>` 先于审核面板，`form.js` 的 `form.querySelector('.pf-step-review')` 命中的是 `<li>`，`panels.indexOf(li) === -1` → `reviewIndex < 1` → 向导初始化提前返回（单测只断言静态标记中存在 `hidden` 审核面板与 `data-wizard-next` 等，不执行 JS，故未捕获）。
+- **修复**：
+  - `src/main/resources/templates/form.html`：指示项纯标记类改为 `pf-ind-review` / `pf-ind-confirm`（原类名未被 CSS/JS 使用；`html:not(.js) .pf-step-review` 与打印规则继续只作用于审核面板）。
+  - `src/main/resources/static/js/form.js`：`var reviewPanel = form.querySelector('.pf-step-panel.pf-step-review');`。
+  - `src/test/java/com/jack/publicform/web/SteppedFormFlowTest.java`：新增断言——公开页包含 `class="pf-step pf-ind-review"`、`class="pf-step pf-ind-confirm"`，且不含 `pf-step pf-step-review` / `pf-step pf-step-confirm`。
+- **复测**：`mvn -B -o clean verify` → 173 tests 全绿（[logs/mvn-verify-steps-20261230.log](logs/mvn-verify-steps-20261230.log)）；wizard-e2e **76/76**；flow-e2e **54/54**；a11y **25 页 0 违规规则**。
+
+## 4. 浏览器 E2E 读数（wizard-e2e，2026-12-30）
+
+- 环境：`target/public-form-portal-1.0.0.jar` 本地启动于 `http://127.0.0.1:18081`，`SPRING_DATASOURCE_URL=jdbc:h2:file:/tmp/pfp-wizard-e2e/db/portal;DB_CLOSE_ON_EXIT=FALSE`（新库）、`PORTAL_UPLOAD_DIR=/tmp/pfp-wizard-e2e/uploads`；Playwright 1.60 + Chromium Headless Shell 136（无头），桌面视口 1440×1000，手机视口 390×844，另建 `javaScriptEnabled:false` 上下文；开发默认账号见 README。
+- 产物：`formId=20ae8075-937d-492b-a821-d6a152e4ace1`、`slug=wizard-my9jcobphmv7`、`reference=8XT3NBVZZH`、提交详情 `/admin/submissions/c3039254-8c9b-4790-8fea-80f891c5d399`。
+- 关键读数（76 项检查全部通过）：
+  - 构建器：`#btn-add-step` 守卫拦截顶层混用（`#builder-alert` 含「分步表单的顶层只能包含步骤」，结构树不变）；步骤行 `["步骤 · 2 项内容","步骤 · 2 项内容"]`；`#field-count`「5 个字段」；结构树 2 个顶层步骤 / 6 个 `li.layout-child`（步骤直接子项 4）；删除临时步骤确认框文案 `确定删除步骤“临时步骤”及其内部所有内容吗？`；保存后刷新回读 2 步 + 6 子项、步骤标题/说明保留；发布状态「已发布」、公开链接 `/f/wizard-my9jcobphmv7`。
+  - 公开向导（桌面）：步骤条 4 项 `参会信息|参会选择|审核|确认` 编号 `1|2|3|4`；首项 `is-current` + `aria-current="step"`；仅面板 0 可见；按钮文案「下一步：参会选择」「下一步：审核」；兜底提交隐藏；页头打印按钮点击调用 `window.print()` 1 次。
+  - 步骤校验：步骤 1 空提交停留面板 0，`.pf-field.has-error` 2、`p.pf-error[data-client-error]` 文本 `此项为必填项|此项为必填项`、`#f_name`/`#f_email` `aria-invalid="true"`、焦点 `#f_name`；逐步填完后错误清零且 `aria-invalid="false"`。步骤 2 空提交停留面板 1，`has-error` 3、`[aria-invalid="true"]` 5（2 单选 + 2 复选 + 1 同意勾选）；勾选后清零。
+  - 切步与回退：前进后步骤 1 指示项 `is-complete` 且编号变 ✓、步骤 2 `aria-current="step"`、焦点 `#pf_step_1`；后退回步骤 1 值保留（`小明` / `ming@example.com`）、指示项复位 `1|2|3|4`、`is-complete` 0。
+  - 审核步：2 个 `.pf-review-group` 标题 `参会信息|参会选择`；5 行答案 `[姓名=小明, 邮箱=ming@example.com, 参加场次=上午场, 兴趣方向=参观、讲座, 我已知悉并同意以上信息仅用于本次活动报名=已同意]`；`is-even` 2 行；`#pf-review-empty` 隐藏；提交按钮「提交报名」；从审核返回步骤 2 再前进后审核重建 5 行。
+  - 提交与确认页：URL `/f/wizard-my9jcobphmv7/done?ref=8XT3NBVZZH`；`h1`「提交成功」、`.success-msg`「报名成功，感谢您的参与！」；`.pf-steps-done .pf-step` 4 项、`is-complete` 3、当前项「确认」编号 `4`、已完成项编号均为 ✓；确认页打印按钮调用 `window.print()` 1 次。
+  - 后台：提交列表 1 行含参考编号；详情含参考编号、小明、ming@example.com、参加场次、上午场、兴趣方向、参观、讲座。
+  - 手机（390×844）：无横向溢出；步骤条 4 项分为 2 行（每行 2 项）；进入步骤 2 后仍无溢出。
+  - 无 JS：全部步骤面板与 `.pf-actions-fallback` 可见，`.pf-steps-nav`、`.pf-step-actions`、`.pf-step-review`、`.pf-print` 均隐藏；经兜底提交成功到确认页，步骤条 4 项且「确认」为当前。
+- 截图（`docs/evidence/screenshots/`）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `wizard-01-builder-steps.png` | 构建器：结构树两个步骤（含嵌套分组）、步骤编辑器（步骤标题/说明）、实时预览两步向导 |
+| `wizard-02-step1-validation.png` | 公开向导步骤 1 必填校验（两个字段 `has-error` 与「此项为必填项」） |
+| `wizard-03-step2.png` | 步骤 2：步骤 1 指示项 ✓，分组「场次与兴趣」与同意勾选 |
+| `wizard-04-step2-validation.png` | 步骤 2 空提交校验（3 个字段高亮） |
+| `wizard-05-review.png` | 审核步：步骤条前 2 项 ✓、「审核」当前，两组共 5 行答案 |
+| `wizard-06-confirmation.png` | 确认页：步骤条前 3 项 ✓、「确认」当前，提交成功 + 参考编号 + 打印页面 |
+| `wizard-07-mobile-step2.png` | 390×844 手机步骤 2（步骤条 2×2 换行） |
+| `wizard-08-nojs-done.png` | 无 JS 兜底提交后的确认页 |
+
+## 5. 复现命令
+
+```bash
+cd /Users/jack/source/playground/parent-public-form-portal
+
+# 1) 全量门禁（测试 + JaCoCo + SpotBugs）与 lint
+mvn -B -o clean verify
+npm run lint
+
+# 2) 打包并本地启动（独立临时 H2 + 独立上传目录 + 端口 18081；开发默认账号 admin / Admin#Dev2026 见 README）
+mvn -B -o -DskipTests package
+rm -rf /tmp/pfp-wizard-e2e && mkdir -p /tmp/pfp-wizard-e2e/db /tmp/pfp-wizard-e2e/uploads
+SPRING_DATASOURCE_URL="jdbc:h2:file:/tmp/pfp-wizard-e2e/db/portal;DB_CLOSE_ON_EXIT=FALSE" \
+SERVER_PORT=18081 \
+PORTAL_UPLOAD_DIR=/tmp/pfp-wizard-e2e/uploads \
+  java -jar target/public-form-portal-1.0.0.jar
+
+# 3) 另开终端运行浏览器 E2E（a11y-audit 固定 slug，对同一数据库不幂等，重跑需新库）
+export CHROMIUM_EXEC=/Users/jack/Library/Caches/ms-playwright/chromium_headless_shell-1169/chrome-mac/headless_shell
+BASE=http://127.0.0.1:18081 OUT=docs/evidence/logs/wizard-e2e-result-$(date +%Y%m%d).json npm run e2e:wizard
+BASE=http://127.0.0.1:18081 OUT=docs/evidence/logs/flow-e2e-$(date +%Y%m%d).json npm run e2e:flow
+BASE=http://127.0.0.1:18081 OUT=docs/evidence/logs/a11y-audit-$(date +%Y%m%d).json npm run e2e:a11y
+```
+
+## 6. 限制与不在范围
+
+- 未实现（参考的 Nomura 活动页中不属于通用表单构建器的部分）：活动页头元信息（日期/地点/讲者等预先写死的活动抬头）、`.ics` 加入日历、Welcome/Registration 标签页落地页、可重复的「Spouse's Details」同行代填（repeatable group）。
+- 步骤条仅展示进度，不可点击跳转；向导为线性「上一步/下一步」，不支持条件跳转、分支或按答案显隐；审核步只读汇总，修改需返回对应步骤。
+- 步骤最多 6 个、只能位于顶层且独占顶层（不能与字段/分组等其他顶层元素混用）、每步至少 1 个元素、步骤内不再嵌套步骤；分组仍不支持嵌套分组。
+- 分步表单未在 Docker WAF 栈上重跑（2026-12-30 未改动 WAF 配置、接口或请求体；公开提交仍为原有 `POST /f/{slug}`）；WAF 栈上的 52 项冒烟与经 WAF E2E 仍为 2026-12-29 结果。
+- 本地验证用 jar（18081）与临时库 `/tmp/pfp-wizard-e2e` 在验证结束后停止/保留为临时目录；仓库改动未提交。
+
+# 2026-12-30 分步表单样式对齐（Nomura 活动向导示例）
+
+反馈：「form 的样式根据截图来看没有完全和示例对齐」。本轮只调整分步向导的视觉样式与指示项交互（不改接口、不改模型/校验），以两张 Nomura 示例页（nomura-tech-ski-summit-questionnaire、gbn-wilg-panel-event，实机 DOM/CSS/JS 读数 + 截图对照）为基准，配色改为门户主题变量并保持 WCAG AA / axe 0。
+
+## 1. 结果总览
+
+| 阶段 | 结果 | 证据 |
+| --- | --- | --- |
+| 全量门禁 `mvn -B -o clean verify` | **173 tests / 33 classes / 0 failures / 0 errors / 6 skipped**；JaCoCo `All coverage checks have been met.`；SpotBugs 0 BugInstance；`BUILD SUCCESS`（01:56）；jar 52,314,163 字节 sha256 `30f7bca2e25386210e4f42ed74827de6971abb62c003aad16ba5f36d6988d54d` | [logs/mvn-verify-steps-style-20261230.log](logs/mvn-verify-steps-style-20261230.log)、[logs/surefire-summary-steps-style-20261230.txt](logs/surefire-summary-steps-style-20261230.txt) |
+| ESLint `npm run lint` | 0 error / 0 warning，`EXIT=0` | [logs/eslint-20261230.log](logs/eslint-20261230.log) |
+| 分步表单 E2E `wizard-e2e.cjs` | **85/85 checks / 0 blockers / 0 warnings**（0 console error / 0 warning / 0 pageerror / 0 失败请求） | [logs/wizard-e2e-result-20261230.json](logs/wizard-e2e-result-20261230.json)、[logs/wizard-e2e-run-20261230.log](logs/wizard-e2e-run-20261230.log)、截图 `screenshots/wizard-01…08` |
+| 黄金路径回归 `flow-e2e.cjs` | **54/54 checks / 0 blockers / 0 warnings** | [logs/flow-e2e-20261230.json](logs/flow-e2e-20261230.json)、[logs/flow-e2e-20261230.log](logs/flow-e2e-20261230.log) |
+| 可访问性审计 `a11y-audit.cjs` | **25 页 0 违规规则 / 0 节点 / 0 blocking**，exit 0 | [logs/a11y-audit-20261230.json](logs/a11y-audit-20261230.json)、[logs/a11y-audit-20261230.log](logs/a11y-audit-20261230.log) |
+
+## 2. 对齐内容（示例读数 → 门户实现）
+
+| 部位 | 示例（Nomura） | 本轮实现（配色改为主题变量 + AA 安全色） |
+| --- | --- | --- |
+| 步骤条容器 | 浅灰底 `#eeeeee`，扁平标签页逐项相邻 | `.pf-steps` flex、1px 间隙、轨道 `#eef1f4` |
+| 步骤项 | 无圆角、底部 5px 色条、大号序号 `strong` 26px + 12px 粗体标签 | `.pf-step` 无圆角、`padding:4px 12px 4px 10px`、`border-bottom:5px solid`、`.pf-step-num` 1.625rem/700 |
+| 当前项 | 浅粉底 `#f7cfce` + 红条 `#cc0000` + 黑字 | `--primary-soft`（默认 `#fbefee`）+ `--primary` 条（默认 `#ca2420`）+ `--text`（`#101828`，15.79:1）；其余主题自动随 `data-theme` |
+| 已完成项 | 深灰底 `#848484` + 深条 `#474747` + 浅色下划线标签 + 绿圆白勾，可点击返回，悬停变浅粉 | 底 `#5f6b7a`（白字 5.43:1）+ 条 `#38424f` + 白色下划线标签 + CSS 绘制的勾选圆标（`::after` 绿圆 `#1a7f37` 白环、`::before` 2px 白勾；CSP `img-src 'self'` 不能用 data: 图片，故不用雪碧图）；悬停 `--primary-soft` + `--text` |
+| 未完成项 | 灰底灰字 | 透明底 + 灰蓝条 `#8a94a3` + `#475467`（在轨道上 6.78:1） |
+| 序号与勾选 | 完成后序号仍在，勾为叠加图标（非替换文字） | 序号 1..N 始终保留（JS 不再改 `textContent`，确认页同样 1..4 + 勾选圆标）；`SteppedFormFlowTest` 断言页面不含字符 ✓ |
+| 已完成项交互 | `.complete` 带 `cursor:pointer`，点击回到该步，`:gt(idx)` 状态清空 | 仅 `is-complete` 且在前面的指示项可点击；`tabindex="0"` + Enter/空格（不设 `role="button"`，避免 axe `aria-required-children`）；返回后 `is-complete`/`tabindex` 复位 |
+| 确认页 `.final` | 同为完成样式但无下划线、无指针 | `.pf-steps-done`：无下划线、`cursor:default`、无 `tabindex` |
+| 「上一步 / 下一步」 | 相邻靠左（`input padding:3px 8px`） | `.pf-step-actions` flex、gap 10px、去掉顶部分隔线与主按钮右对齐（「下一步」左缘与步骤标题对齐 ±1px） |
+| 打印入口 | 右上角红色小字链 + 打印机图标 | `.pf-print` 纯文字链（主色、14px 图标、透明底 0 边框），JS 才显示；无 JS 隐藏 |
+| 步骤内标题/分组 | `.formStep h4` 下划线、无色块 | 向导内 `.pf-section` 去卡片/边框，`.pf-section-title` 下划线（`.pf-wizard` 作用域，不影响普通表单与预览） |
+| 审核行 | `label` 220px 粗体 + 值，`.even` 底 `#F7F7F7`，上边框 | `.pf-review-row` grid `220px minmax(0,1fr)`、`dt` 700 `#1d2939`（在 `#f7f7f7` 上 13.72:1）、`is-even` `#f7f7f7`；分组标题下划线 |
+| 移动端 | — | ≤720px 步骤项紧凑（序号 1.3rem、标签 .72rem、勾选内缩），390px 下 4 项单行在轨道内不溢出 |
+
+## 3. 改动文件
+
+- `src/main/resources/static/css/app.css`：上述向导样式块重写（步骤条、完成态勾选圆标、`pf-step-actions`、`pf-print`、向导内分组标题、审核行、`.done-actions`、移动端步进条）。
+- `src/main/resources/templates/form.html`、`templates/submitted.html`：打印按钮改为 `.pf-print` + 内联 SVG 图标 + 「打印页面」文字；确认页步骤编号以 `it.count` / `layout.size()+1` / `layout.size()+2` 渲染；确认页 `.done-actions` 保留返回按钮 + 打印文字链。
+- `src/main/resources/static/js/form.js`：`setIndicator` 不再改序号文字，改为切换 `is-complete` / `is-current` / `aria-current` / `tabindex="0"`（仅已完成的前置项）；新增 `goBackTo(li)` 与指示项 click / keydown（Enter、Space）返回该步。
+- `scripts/e2e/wizard-e2e.cjs`：新增/改写样式与交互检查（步骤条计算样式、按钮位置、打印链接样式、完成态与勾选圆标几何、悬停、点击/键盘返回、审核行样式、确认页完成标签、手机单行轨道），检查总数 76 → 85。
+- `src/test/java/com/jack/publicform/web/SteppedFormFlowTest.java`：确认页断言完成项序号为 `<span class="pf-step-num">1..4</span>` 且不含 `✓`、无内联样式/脚本。
+
+## 4. E2E 读数（最终一轮，2026-12-30）
+
+- 环境：`target/public-form-portal-1.0.0.jar`（新构建）本地启动于 `http://127.0.0.1:18081`，`SPRING_DATASOURCE_URL=jdbc:h2:file:/tmp/pfp-wizard-e2e/portal;DB_CLOSE_ON_EXIT=FALSE`（全新空库）、`PORTAL_UPLOAD_DIR=/tmp/pfp-wizard-e2e/uploads`、`SERVER_PORT=18081`；Playwright 1.60 + Chromium Headless Shell 136 无头，桌面 1440×1000、手机 390×844、另建 `javaScriptEnabled:false` 上下文；运行结束后 jar 已停止。
+- 产物：`formId=92b02b16-08ba-491a-bebb-091858b1a8b2`、`slug=wizard-my9kol48oz1a`、`reference=2ERE9F2K6D`。
+- 样式读数（全部来自 `getComputedStyle` / `getBoundingClientRect`）：
+  - 步骤条：轨道 `rgb(238, 241, 244)`；当前项底 `rgb(251, 239, 238)`、条 `5px rgb(202, 36, 32)`、圆角 `0px`、字号 `26px`、字色 `rgb(16, 24, 40)`；未完成项底 `rgba(0, 0, 0, 0)`、条 `5px rgb(138, 148, 163)`、字色 `rgb(71, 84, 103)`。
+  - 按钮与打印：步骤 1「下一步」左缘 401 = 标题左缘 401；步骤 2「上一步/下一步」同行、间距 10px；打印控件 `display:flex`（页头 flex 容器对 `inline-flex` 的块化）、色 `rgb(202, 36, 32)`、底透明、边框 0、含 SVG 图标、文本「打印页面」。
+  - 完成项（步骤 1）：`class="pf-step is-complete"`、序号 `1`、标签 `参会信息`、底 `rgb(95, 107, 122)`、条 `5px rgb(56, 66, 79)`、`cursor:pointer`、`tabindex="0"`、标签 `underline`、`::after` 底 `rgb(26, 127, 55)` 半径 `50%`、`::before` 右边框 `2px`；悬停 150ms 后底 `rgb(251, 239, 238)`；点击/回车后回到步骤 1 且 `#f_name` 仍为「小明」；返回后无 `tabindex` 且序号仍 `1|2|3|4`。
+  - 审核行：`is-even` 底 `rgb(247, 247, 247)`、`dt` 字重 700、分组标题 `underline`、grid 列 `220px 398px`。
+  - 确认页完成项：3 项序号 `1|2|3`、勾选圆半径 `50%`、`cursor:default`、`tabindex` 为 null、无下划线。
+  - 手机 390px：步骤条 4 项 `rows:1`、均在轨道矩形内、无横向溢出。
+- 缺陷/修正记录：本轮首跑两处失败均为 E2E 断言期望写错而非页面缺陷——`--primary-soft` 实为 `#fbefee`（rgb(251, 239, 238)），以及 `.form-head-top` 为 flex 容器使 `inline-flex` 计算值为 `flex`；修正后 85/85。
+
+## 5. 截图（`docs/evidence/screenshots/`）
+
+| 文件 | 内容 |
+| --- | --- |
+| `wizard-01-builder-steps.png` | 构建器：结构树两个步骤（含嵌套分组）、步骤编辑器（步骤标题/说明）、实时预览两步向导 |
+| `wizard-02-step1-validation.png` | 公开向导步骤 1 必填校验（两个字段 `has-error` 与「此项为必填项」） |
+| `wizard-03-step2.png` | 步骤 2：步骤 1 为深灰完成态（序号 1 + 绿色勾选圆标，可点击返回）、当前项「2 参会选择」浅底红条，按钮靠左并排 |
+| `wizard-04-step2-validation.png` | 步骤 2 空提交校验（3 个字段高亮） |
+| `wizard-05-review.png` | 审核步：前 2 项为完成态（序号 1、2 + 绿勾），「3 审核」当前；两组共 5 行答案，220px 粗体标签列 + 隔行条纹 |
+| `wizard-06-confirmation.png` | 确认页：步骤条 1|2|3 完成态（绿勾）+「4 确认」当前，提交成功 + 参考编号 + 「返回表单列表」与主题红「打印页面」文字链 |
+| `wizard-07-mobile-step2.png` | 390×844 手机步骤 2（步骤条 4 项紧凑单行在轨道内） |
+| `wizard-08-nojs-done.png` | 无 JS 兜底提交后的确认页（步骤条显示，打印链接隐藏） |
+
+## 6. 复现命令
+
+```bash
+cd /Users/jack/source/playground/parent-public-form-portal
+
+# 1) 全量门禁（测试 + JaCoCo + SpotBugs）与 lint
+mvn -B -o clean verify
+npm run lint
+
+# 2) 本地启动（独立临时 H2 + 独立上传目录 + 端口 18081；开发默认账号 admin / Admin#Dev2026 见 README）
+rm -rf /tmp/pfp-wizard-e2e && mkdir -p /tmp/pfp-wizard-e2e/uploads
+SPRING_DATASOURCE_URL="jdbc:h2:file:/tmp/pfp-wizard-e2e/portal;DB_CLOSE_ON_EXIT=FALSE" \
+PORTAL_UPLOAD_DIR=/tmp/pfp-wizard-e2e/uploads SERVER_PORT=18081 \
+  java -jar target/public-form-portal-1.0.0.jar
+
+# 3) 另开终端运行浏览器 E2E（a11y-audit 固定 slug，对同一数据库不幂等，重跑需新库）
+export CHROMIUM_EXEC=/Users/jack/Library/Caches/ms-playwright/chromium_headless_shell-1169/chrome-mac/headless_shell
+BASE=http://127.0.0.1:18081 OUT=docs/evidence/logs/wizard-e2e-result-$(date +%Y%m%d).json npm run e2e:wizard
+BASE=http://127.0.0.1:18081 OUT=docs/evidence/logs/flow-e2e-$(date +%Y%m%d).json npm run e2e:flow
+BASE=http://127.0.0.1:18081 OUT=docs/evidence/logs/a11y-audit-$(date +%Y%m%d).json npm run e2e:a11y
+```
+
+## 7. 说明与限制
+
+- 本节取代上文「步骤条仅展示进度，不可点击跳转」的旧描述：现在**已完成**的步骤指示项可点击/键盘（Enter、空格）返回该步，未完成/未来步骤仍不可点击；向导仍为线性，不支持条件跳转或按答案显隐。
+- 对照示例时在参考站点读取了 DOM/CSS/JS 与截图；调研中用自动化点击过示例问卷的「Submit Registration」，向 Nomura 公开演示问卷提交了一条演示数据（Demo Answer / demo@example.com），此为调研误操作，之后未再向示例站提交任何表单。
+- 视觉仍是门户主题化实现（6 套预设主题、无自定义 CSS；勾选圆标用 CSS 伪元素绘制以符合 `img-src 'self'` CSP），不复刻示例站的活动页头、`.ics` 等不在范围内容；未在 Docker WAF 栈上重跑（本轮无接口/请求体变更），WAF 相关读数仍为 2026-12-29。
+- 本地验证用 jar（18081）已停止；`/tmp/pfp-wizard-e2e` 为临时目录；仓库改动未提交。
+
+# 2026-12-30 分步表单样式二次对齐（色号与细节按 Nomura 示例）
+
+反馈：「色号，以及部分样式没有完全对齐，尤其是tab的颜色」。上一节样式对齐仍保留了门户近似的灰/主题色（轨道 `#eef1f4`、当前项 `#fbefee/#ca2420`、完成项 `#5f6b7a/#38424f` 等），本轮对照两张 Nomura 示例页（nomura-tech-ski-summit-questionnaire、gbn-wilg-panel-event）的实机 CSS/JS/DOM 原值逐项改到示例色号与几何，只在示例色号不满足 WCAG AA 时做最小偏差；门户 6 套主题仍可用，CSP（无内联样式、无 `data:` 图片）与 axe 0 不变。本节取代上一节的配色表。
+
+## 1. 结果总览
+
+| 阶段 | 结果 | 证据 |
+| --- | --- | --- |
+| 全量门禁 `mvn -B -o clean verify` | **173 tests / 33 classes / 0 failures / 0 errors / 6 skipped**；JaCoCo `All coverage checks have been met.`；SpotBugs 0 BugInstance；`BUILD SUCCESS`（01:13）；jar 52,314,636 字节 sha256 `6d603bbc1ab5d20528e1214ff0f082c724d6f8980011e7b4d388f8b4f0858146` | [logs/mvn-verify-steps-style2-20261230.log](logs/mvn-verify-steps-style2-20261230.log)、[logs/surefire-summary-steps-style2-20261230.txt](logs/surefire-summary-steps-style2-20261230.txt) |
+| ESLint `npm run lint` | 0 error / 0 warning，`EXIT=0`；`wizard-e2e.cjs` lint `EXIT=0` | [logs/eslint-style2-20261230.log](logs/eslint-style2-20261230.log) |
+| 分步表单 E2E `wizard-e2e.cjs` | **89/89 checks / 0 blockers / 0 warnings**（0 console error / 0 warning / 0 pageerror / 0 失败请求） | [logs/wizard-e2e-result-style2-20261230.json](logs/wizard-e2e-result-style2-20261230.json)、[logs/wizard-e2e-run-style2-20261230.log](logs/wizard-e2e-run-style2-20261230.log)、截图 `screenshots/wizard-01…08` |
+| 黄金路径回归 `flow-e2e.cjs` | **54/54 checks / 0 blockers / 0 warnings** | [logs/flow-e2e-style2-20261230.json](logs/flow-e2e-style2-20261230.json)、[logs/flow-e2e-style2-20261230.log](logs/flow-e2e-style2-20261230.log) |
+| 可访问性审计 `a11y-audit.cjs` | **25 页 0 违规规则 / 0 节点 / 0 blocking**，exit 0（含海洋蓝主题的分步表单 zh/en 起始页、审核步、成功页与构建器页） | [logs/a11y-audit-style2-20261230.json](logs/a11y-audit-style2-20261230.json)、[logs/a11y-audit-style2-20261230.log](logs/a11y-audit-style2-20261230.log) |
+
+## 2. 色号对照（示例原值 → 本轮实现）
+
+| 部位 | 示例（Nomura CSS/DOM） | 本轮实现 | 与示例关系 / 对比度 |
+| --- | --- | --- | --- |
+| 步骤条轨道与未完成项底 | `#eeeeee` | `--step-track: #eeeeee`、`--step-upcoming-bg: #eeeeee` | 原值完全一致 |
+| 未完成项底部条 | 5px `#848484` | `--step-upcoming-stripe: #848484`，`border-bottom: 5px solid` | 原值完全一致 |
+| 未完成项序号（26px 粗体） | `#848484` | `--step-upcoming-num: #848484` | 原值一致；在 `#eeeeee` 上 3.22:1，26px 粗体满足大字号 AA（≥3:1） |
+| 未完成项标签（12px 粗体） | `#848484` | `--step-upcoming-label: #6b6b6b` | **偏差**：`#848484` 在 `#eeeeee` 上仅 3.22:1 不达正文字号 AA，压暗到 `#6b6b6b`（4.59:1） |
+| 当前项 | 底 `#f7cfce`、条 `#cc0000`、字 `#000000` | `--step-current-bg: #f7cfce`、`--step-current-stripe: #cc0000`、`--step-current-text: #000000` | 原值完全一致；黑字在浅粉上 14.77:1 |
+| 已完成项 | 底 `#848484`、条 `#474747`、字 `#cbcbcb`、标签下划线 | 底 `#767676`、条 `#474747`（原值）、字 `#ffffff`、标签下划线 | **偏差**：示例 `#cbcbcb` 在 `#848484` 上仅 2.31:1 不达 AA；取最接近且过 AA 的浅灰组合 `#ffffff`/`#767676`（4.54:1；`#f2f2f2` 在 `#767676` 上仅 4.06:1 已否决），条 `#474747` 保持原值 |
+| 已完成项悬停 | 底 `#f7cfce`、条 `#474747`、字 `#464749`、下划线 | `--step-hover-bg: #f7cfce`、`--step-hover-stripe: #474747`、`--step-hover-text: #464749` | 原值完全一致；`#464749` 在 `#f7cfce` 上 6.54:1 |
+| 勾选圆标与几何 | 雪碧图 14×15 位于右侧 7px、顶部约 2px；光泽绿圆 + 白勾；JS 设 `paddingRight: 28px` | `padding-right: 28px`；`::after` 14×14 圆、`right: 7px`、垂直居中，`radial-gradient(circle at 40% 30%, #9ee2a7, #4fd45f 35%, #2fc242 65%, #159927)`（按示例雪碧图像素取色）；`::before` 2px 白勾 | 尺寸/位置一致；因 CSP `img-src 'self'` 不能用雪碧图/`data:`，用 CSS 渐变圆绘制 |
+| 校验错误控件（`.showError`） | 底 `#f7cfce`、边 `#cc0000` | `.pf-wizard .pf-field.has-error .pf-input/.pf-option/.pf-consent` 边框 `#cc0000`、底 `#f7cfce` | 原值完全一致 |
+| 分组小标题 / 审核小标题 | `.formStep h4` `#333333` 14px、下划线、`padding: 0 0 7px 2px` | `.pf-wizard .pf-section-title` 14px `#333333`、下划线、`padding: 0 0 7px 2px`；`.pf-review-title` 14px 700 `#333333`、下划线 | 色号/字号/下划线一致 |
+| 步骤标题 | `#333333` | `.pf-wizard .pf-step-title` 1.05rem `#333333` | 色号一致，字号沿用门户层级 |
+| 审核行 | `.formRow` `padding: 2px 3px`、顶边 1px `#F3F3F3`、`.even` 底 `#F7F7F7`、`label` 宽 220px 粗体 12px；JS 从首行起 0 基隔行 | `.pf-review-row` grid `220px minmax(0,1fr)`、`padding: 2px 3px`、`border-top: 1px solid #f3f3f3`、12px、`dt` 700 `#1d2939`、`is-even` `#f7f7f7`；`buildReview()` 全局行计数从首行起隔行 | 数值/间距一致；`#1d2939` 在 `#f7f7f7` 上 13.72:1（示例为浅灰字） |
+| 打印入口 | `#CC0000`、11px/20px、带打印机图标 | 默认主题 `--print-color: #cc0000`，`font-size: 11px`、`line-height: 20px`、内联 SVG 图标；非默认主题回退 `var(--primary)` | 默认主题色号/字号完全一致 |
+| 上一步 / 下一步定位 | `.formBack` `margin-left: 168px`、`.continue` 左缘 237px（168+69） | JS 下 `.pf-step-actions` `padding-left: 168px`，首步唯一下一步按钮 `margin-left: 69px`；手机端复位 0 | 实测「下一步」偏移 237px、「上一步」偏移 168px，同排间距 10px |
+| 步骤条几何 | `.registrationSteps li` `padding: 2px 10px`、`margin-right: 1px`、无圆角、`strong` 26px `margin-right: 5px`、`span` 12px 粗体 | `.pf-step` `padding: 2px 10px`、间隙 1px、无圆角、`.pf-step-num` 26px/700、`.pf-step-label` 12px/700、gap 5px | 实测高 40px、圆角 0、序号 26px、标签 12px |
+
+## 3. 主题行为
+
+- `:root` 默认主题使用上表示例色板；未完成/完成等中性标签（轨道、`#848484` 条与序号、`#767676` 完成底、`#474747` 条、悬停 `#474747` 条）在所有主题下保持一致。
+- 非默认主题（ocean/forest/amber/violet/graphite）的 `.form-card[data-theme=…]` 块追加 `--step-current-bg: var(--primary-soft)`、`--step-current-stripe: var(--primary)`、`--step-current-text: var(--text)`、`--step-hover-bg: var(--primary-soft)`、`--step-hover-text: var(--text)`，当前项/悬停跟随各自主题主色；`--print-color` 只在 default 主题定义 `#cc0000`，其余主题回退 `var(--primary)`。
+- axe 审计中的分步表单公开页使用海洋蓝主题（OCEAN），25 页 0 违规确认非默认主题下仍满足 AA。
+
+## 4. 改动文件
+
+- `src/main/resources/static/css/app.css`：`:root` 新增 `--step-*` 14 个色板变量（带 AA 偏差注释）；default 主题 `--print-color: #cc0000`、5 个非默认主题覆盖当前/悬停变量；新增 `.pf-wizard .pf-field.has-error .pf-input/.pf-option/.pf-consent` 粉底红边；`.pf-print` 改为 11px/700/20px；步骤条整块重写（轨道、1px 间隙、2px 10px 内边距、5px 状态条、26px 序号、12px 标签、已完成 `padding-right: 28px` + 径向渐变 14px 圆 `right: 7px` + 2px 白勾、悬停）；`.pf-wizard .pf-step-title` `#333333`；`.pf-wizard .pf-section-title` 14px `#333333` 下划线 `padding: 0 0 7px 2px`；`html.js .pf-step-actions` `padding-left: 168px` 与首步 `.pf-step-next:first-child` `margin-left: 69px`；`.pf-review-title` / `.pf-review-row` 重写（14px `#333333` 下划线标题、12px、`220px` 列、`2px 3px`、`#f3f3f3` 顶边、`is-even` `#f7f7f7`）；≤720px 紧凑标签与勾选内缩、按钮偏移归零。
+- `src/main/resources/static/js/form.js`：`buildReview()` 增加跨分组全局行计数 `rowCount`，首行起 `is-even`（0 基隔行，与示例 JS 一致）。
+- `scripts/e2e/wizard-e2e.cjs`：新增/改写检查（步骤条示例色板读数、首步 237px / 次步 168px 偏移、打印红字 11px/20px + 图标、校验后粉底红边（等待 200ms 让 150ms 过渡结束）、分组标题 14px `#333333` 下划线、完成态示例灰底 + 渐变圆 14px/`right: 7px` + 2px 白勾、悬停粉底 `#464749`、审核行首行起隔行 `[true,false,true,false,true]` 与 `#f3f3f3` 顶边/`2px 3px`/12px/14px 标题、确认页完成项灰底与当前项粉底红条、手机端按钮偏移 0），检查总数 85 → 89。
+- `README.md`：第 13 行向导描述改为第二次对齐后的示例色板与 AA 偏差说明；证据条目（210–215 行）与脚本树（296 行）同步为 89 项检查并链接 style2 日志。
+
+## 5. E2E 读数（最终一轮，2026-12-30）
+
+- 环境：`target/public-form-portal-1.0.0.jar`（13:19 重构建，sha256 见上）本地启动于 `http://127.0.0.1:18081`，`SPRING_DATASOURCE_URL=jdbc:h2:file:/tmp/pfp-wizard-e2e/portal;DB_CLOSE_ON_EXIT=FALSE`（全新空库）、`PORTAL_UPLOAD_DIR=/tmp/pfp-wizard-e2e/uploads`；Playwright 1.60 + Chromium Headless Shell 136 无头，桌面 1440×1000、手机 390×844，另建禁 JS 上下文；运行于 05:20:08Z–05:20:24Z。
+- 产物：`formId=531fc35a-8236-4e82-ae17-978c24feb562`、`slug=wizard-my9orqw3qqb9`、`reference=M6GQQKNT8H`。
+- 样式读数（全部来自 `getComputedStyle` / `getBoundingClientRect`）：
+  - 步骤条：轨道 `rgb(238, 238, 238)`、间隙 1px；当前项底 `rgb(247, 207, 206)`、条 `5px rgb(204, 0, 0)`、字 `rgb(0, 0, 0)`、圆角 `0px`、序号 `26px`、标签 `12px`、高 `40px`；未完成项底 `rgb(238, 238, 238)`、条 `5px rgb(132, 132, 132)`、序号 `rgb(132, 132, 132)`、标签 `rgb(107, 107, 107)`、高 `40px`。
+  - 按钮与打印：首步「下一步」左缘 638 = 标题左缘 401 + 237；步骤 2「上一步」偏移 168px、与「下一步」同排间距 10px；打印控件 `display:flex`、色 `rgb(204, 0, 0)`、底透明、边框 0、11px/20px、含图标、文本「打印页面」。
+  - 校验与标题：必填校验后无效控件边框 `rgb(204, 0, 0)`、底 `rgb(247, 207, 206)`；步骤 2 分组标题 `14px`、`rgb(51, 51, 51)`、`underline`、`padding-bottom: 7px`。
+  - 完成项（步骤 1）：`class="pf-step is-complete"`、序号 `1`、底 `rgb(118, 118, 118)`、条 `5px rgb(71, 71, 71)`、字 `rgb(255, 255, 255)`、`padding-right: 28px`、`cursor:pointer`、`tabindex="0"`、下划线；`::after` 背景 `radial-gradient(circle at 40% 30%, rgb(158, 226, 167) 0%, rgb(79, 212, 95) 35%, rgb(47, 194, 66) 65%, rgb(21, 153, 39) 100%)`、14px×14px、`right: 7px`、半径 50%；`::before` 白勾边框 `2px`；悬停后底 `rgb(247, 207, 206)`、条 `5px rgb(71, 71, 71)`、字 `rgb(70, 71, 73)`。
+  - 审核行：`is-even` 底 `rgb(247, 247, 247)`、顶边 `rgb(243, 243, 243)`、`padding: 2px 3px`、12px、列 `220px 400px`、`dt` 700、标题 `14px`/`rgb(51, 51, 51)`/`underline`；5 行条纹 `[true,false,true,false,true]`（首行起隔行，跨两组全局计数）。
+  - 确认页：完成项 3 个序号 `1|2|3`，底 `rgb(118, 118, 118)`、条 `5px rgb(71, 71, 71)`、白字、`cursor:default`、无 `tabindex`、无下划线、半径 50% 渐变圆；当前项「4 确认」底 `rgb(247, 207, 206)`、条 `5px rgb(204, 0, 0)`、黑字。
+  - 手机 390px：步骤条 4 项 `rows:1`、均在轨道内、无横向溢出；操作按钮偏移复位为 0。
+- 缺陷/修正记录：本轮首跑在新增的校验粉底读数处失败，计算边框为 `rgb(205, 55, 57)`——`.pf-input` 有 `border-color .15s` 过渡，聚焦触发校验后立即采样尚未到终值；在采样前加 `await visitor.waitForTimeout(200)`（过渡 150ms）后重跑 89/89。属 E2E 采样时机问题，非页面缺陷。
+
+## 6. 截图（`docs/evidence/screenshots/`，13:20 全部按二次对齐样式覆盖）
+
+| 文件 | 内容 |
+| --- | --- |
+| `wizard-01-builder-steps.png` | 构建器：结构树两个步骤、步骤编辑器、实时预览两步向导（新色板） |
+| `wizard-02-step1-validation.png` | 公开向导步骤 1 必填校验：无效控件 `#f7cfce` 粉底 + `#cc0000` 边框 |
+| `wizard-03-step2.png` | 步骤 2：步骤 1 完成项为 `#767676` 灰底 + `#474747` 条 + 白字下划线 + 14px 光泽绿勾；当前项「2 参会选择」`#f7cfce` 底 + `#cc0000` 条；「上一步/下一步」缩进 168px 并排 |
+| `wizard-04-step2-validation.png` | 步骤 2 空提交校验（3 个字段粉底红边） |
+| `wizard-05-review.png` | 审核步：完成项 1、2 灰底带勾，「3 审核」当前为粉底红条；两组 5 行答案，220px 粗体标签、`#f3f3f3` 分隔线、首行起隔行条纹、14px `#333` 下划线小标题 |
+| `wizard-06-confirmation.png` | 确认页：步骤条 `1|2|3` 完成态（灰底 + 绿勾）+「4 确认」粉底红条当前；提交成功 + 参考编号 + 主题红 11px「打印页面」文字链 |
+| `wizard-07-mobile-step2.png` | 390×844 手机步骤 2（步骤条 4 项紧凑单行在轨道内、按钮复位到内容左缘） |
+| `wizard-08-nojs-done.png` | 无 JS 兜底提交后的确认页（步骤条显示完成/当前色板，打印链接隐藏） |
+
+## 7. 复现命令
+
+```bash
+cd /Users/jack/source/playground/parent-public-form-portal
+
+# 1) 全量门禁（测试 + JaCoCo + SpotBugs）与 lint
+mvn -B -o clean verify
+npm run lint
+
+# 2) 本地启动（独立临时 H2 + 独立上传目录 + 端口 18081；开发默认账号 admin / Admin#Dev2026 见 README）
+rm -rf /tmp/pfp-wizard-e2e && mkdir -p /tmp/pfp-wizard-e2e/uploads
+SPRING_DATASOURCE_URL="jdbc:h2:file:/tmp/pfp-wizard-e2e/portal;DB_CLOSE_ON_EXIT=FALSE" \
+PORTAL_UPLOAD_DIR=/tmp/pfp-wizard-e2e/uploads SERVER_PORT=18081 \
+  java -jar target/public-form-portal-1.0.0.jar
+
+# 3) 另开终端运行浏览器 E2E（a11y-audit 固定 slug，对同一数据库不幂等，重跑需新库）
+export CHROMIUM_EXEC=/Users/jack/Library/Caches/ms-playwright/chromium_headless_shell-1169/chrome-mac/headless_shell
+BASE=http://127.0.0.1:18081 OUT=docs/evidence/logs/wizard-e2e-result-style2-$(date +%Y%m%d).json npm run e2e:wizard
+BASE=http://127.0.0.1:18081 OUT=docs/evidence/logs/flow-e2e-style2-$(date +%Y%m%d).json npm run e2e:flow
+BASE=http://127.0.0.1:18081 OUT=docs/evidence/logs/a11y-audit-style2-$(date +%Y%m%d).json npm run e2e:a11y
+```
+
+## 8. 说明与限制
+
+- 本节取代上一节的配色表（轨道 `#eef1f4`、当前项 `#fbefee/#ca2420`、完成项 `#5f6b7a/#38424f`、未完成 `#8a94a3/#475467` 等）；上一节实现的交互（已完成步骤可点击/键盘返回、确认页只读完成态、无 JS 兜底、线性向导）保持不变。
+- AA 偏差仅两处且已实测对比度：已完成项 `#cbcbcb` on `#848484` = 2.31:1 不达 AA → `#ffffff` on `#767676` = 4.54:1（备选 `#f2f2f2` on `#767676` = 4.06:1 不达）；未完成 12px 标签 `#848484` on `#eeeeee` = 3.22:1 不达正文 AA → `#6b6b6b` on `#eeeeee` = 4.59:1；26px 粗体序号保持示例 `#848484`（3.22:1，满足大字号 ≥3:1）。
+- 视觉仍是门户主题化实现（6 套预设主题、无自定义 CSS）；勾选圆标用 CSS 径向渐变伪元素绘制以符合 `img-src 'self'` CSP（无内联样式、无 `data:` 图片）。
+- 仅改动 CSS/JS 样式与 E2E/README/证据文档，未改接口、模型与校验；未在 Docker WAF 栈上重跑（WAF 相关读数仍为 2026-12-29）。
+- 对照示例时在参考站点读取了 DOM/CSS/JS 与截图；调研中用自动化点击过示例问卷的「Submit Registration」，向 Nomura 公开演示问卷提交了一条演示数据（Demo Answer / demo@example.com），此为调研误操作，之后未再向示例站提交任何表单。
+- 本地验证用 jar（18081）已停止，端口无监听；临时目录 `/tmp/pfp-wizard-e2e` 已清理；仓库改动未提交。
